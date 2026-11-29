@@ -1,3 +1,8 @@
+const CLAVE_PRODUCTOS = "productosGiftcraft";
+const COLORES_POR_DEFECTO = ["#ff0000", "#00ff00", "#0000ff"];
+const REGEX_HEX = /^#[0-9a-f]{6}$/i;
+const TAMANIO_MAX_IMAGEN = 5 * 1024 * 1024; // 5 MB
+
 document.addEventListener("DOMContentLoaded", () => {
 
     const sesion = obtenerSesionActiva();
@@ -6,98 +11,139 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.replace("../Login/Login.html");
         return;
     }
-    const formProducto = document.getElementById("formProducto");
 
-    // 1. Cargar los productos guardados al abrir o refrescar la página
+    const formProducto = document.getElementById("formProducto");
+    const modalElement = document.getElementById("modalAgregarProducto");
+
+    // Selector de color: abre directamente en formato HEX
+    if (window.Coloris) {
+        Coloris({
+            el: ".input-color",
+            format: "hex",
+            formatToggle: false,
+            alpha: false,
+            wrap: false,
+            themeMode: "light"
+        });
+    }
+
+    // Botón + para agregar un color
+    document.getElementById("btnAgregarColor").addEventListener("click", () => {
+        agregarInputColor("#000000");
+    });
+
+    // Vista previa de la imagen seleccionada
+    document.getElementById("imagenesProducto").addEventListener("change", (e) => {
+        const archivo = e.target.files[0];
+        const preview = document.getElementById("previewImagen");
+        if (archivo && validarArchivoImagen(archivo)) {
+            preview.src = URL.createObjectURL(archivo);
+            preview.classList.remove("d-none");
+            document.getElementById("errorImagen").classList.add("d-none");
+        }
+    });
+
+    // Al cerrar el modal se deja el formulario limpio (evita datos viejos de una edición)
+    modalElement.addEventListener("hidden.bs.modal", reiniciarFormulario);
+
+    // Limpia el error de un campo cuando el usuario lo corrige
+    formProducto.addEventListener("input", (e) => {
+        if (e.target.classList.contains("is-invalid")) e.target.classList.remove("is-invalid");
+    });
+    ["sizeS", "sizeM", "sizeL"].forEach(id => {
+        document.getElementById(id).addEventListener("change", () => {
+            document.getElementById("errorTamanios").classList.add("d-none");
+        });
+    });
+
+    normalizarPreciosGuardados();
+    reiniciarFormulario();
     cargarProductos();
 
     formProducto.addEventListener("submit", (e) => {
         e.preventDefault();
 
         const idEditando = document.getElementById("productoId").value;
-        const nombre = document.getElementById("nombreProducto").value;
+        const inputNombre = document.getElementById("nombreProducto");
+        const inputDescripcion = document.getElementById("descripcionProducto");
+        const inputPrecio = document.getElementById("precioProducto");
+        const imagenInput = document.getElementById("imagenesProducto");
+
+        const nombre = inputNombre.value.trim();
         const categoria = document.getElementById("categoriaProducto").value;
-        const descripcion = document.getElementById("descripcionProducto").value;
-        const precio = document.getElementById("precioProducto").value;
+        const descripcion = inputDescripcion.value.trim();
+        const precioTexto = inputPrecio.value.trim();
 
+        const colores = Array.from(document.querySelectorAll("#contenedorColores .input-color"))
+            .map(input => input.value.trim().toLowerCase());
 
-        // Capturar colores
-        const inputColor = document.querySelectorAll(".input-color");
-        const colores = [];
-        inputColor.forEach(input => {
-            colores.push(input.value);
-        });
-
-        // Capturar Tamaños (S, M, L)
         const tamanios = [];
         if (document.getElementById("sizeS").checked) tamanios.push("S");
         if (document.getElementById("sizeM").checked) tamanios.push("M");
         if (document.getElementById("sizeL").checked) tamanios.push("L");
 
-        // Capturar la imagen seleccionada
-        const imagenInput = document.getElementById("imagenesProducto");
+        let productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
+        const productoExistente = idEditando ? productos.find(p => p.id == idEditando) : null;
+        const archivo = imagenInput.files && imagenInput.files[0];
 
-        let productos = JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
+        // ---------- Validaciones ----------
+        let valido = true;
 
-        // Función interna para proceder a guardar o actualizar en localStorage
+        if (!nombre) { inputNombre.classList.add("is-invalid"); valido = false; }
+        if (!descripcion) { inputDescripcion.classList.add("is-invalid"); valido = false; }
+
+        // Precio: solo enteros (sin puntos ni letras) mayores a 0
+        const precio = Number(precioTexto);
+        if (!/^\d+$/.test(precioTexto) || precio <= 0) {
+            inputPrecio.classList.add("is-invalid");
+            valido = false;
+        }
+
+        if (tamanios.length === 0) {
+            document.getElementById("errorTamanios").classList.remove("d-none");
+            valido = false;
+        }
+
+        const coloresValidos = colores.length > 0 && colores.every(c => REGEX_HEX.test(c));
+        document.getElementById("errorColores").classList.toggle("d-none", coloresValidos);
+        if (!coloresValidos) valido = false;
+
+        // Imagen: obligatoria al crear; al editar se conserva la que ya tenía
+        const tieneImagenGuardada = productoExistente && productoExistente.imagen;
+        const imagenValida = archivo ? validarArchivoImagen(archivo) : Boolean(tieneImagenGuardada);
+        document.getElementById("errorImagen").classList.toggle("d-none", imagenValida);
+        if (!imagenValida) valido = false;
+
+        if (!valido) return;
+
+        // ---------- Guardar ----------
         const guardarDatos = (imagenBase64) => {
-            if (idEditando) {
-                // --- MODO ACTUALIZAR ---
-                productos = productos.map(prod => {
-                    if (prod.id == idEditando) {
-                        return {
-                            ...prod,
-                            nombre,
-                            categoria,
-                            descripcion,
-                            precio,
-                            tamanios,
-                            colores,
-                            // Si no seleccionó una nueva foto al editar, mantiene la anterior
-                            imagen: imagenBase64 ? imagenBase64 : prod.imagen
-                        };
-                    }
-                    return prod;
-                });
+            if (productoExistente) {
+                productos = productos.map(prod => prod.id == idEditando
+                    ? { ...prod, nombre, categoria, descripcion, precio, tamanios, colores,
+                        imagen: imagenBase64 || prod.imagen }
+                    : prod);
                 alert("¡Producto actualizado con éxito!");
             } else {
-                // --- MODO CREAR NUEVO ---
-                const nuevoProducto = {
+                productos.push({
                     id: Date.now(),
-                    nombre,
-                    categoria,
-                    descripcion,
-                    precio,
-                    tamanios,
-                    colores,
-                    imagen: imagenBase64 ? imagenBase64 : "../../ASSETS/img/abeja.webp"
-                };
-                productos.push(nuevoProducto);
+                    nombre, categoria, descripcion, precio, tamanios, colores,
+                    imagen: imagenBase64
+                });
                 alert("¡Producto guardado con éxito!");
             }
 
-            // Guardar array actualizado en localStorage
-            localStorage.setItem("productosGiftcraft", JSON.stringify(productos));
+            localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(productos));
 
-            // Limpiar formulario y cerrar modal
-            formProducto.reset();
-            document.getElementById("productoId").value = ""; // Limpiar ID de edición
-
-            const modalElement = document.getElementById("modalAgregarProducto");
             const modal = bootstrap.Modal.getInstance(modalElement);
             if (modal) modal.hide();
-
-            // Recargar tabla
+            reiniciarFormulario();
             cargarProductos();
         };
 
-        // Si el usuario subió una nueva imagen, la leemos; si no, guardamos directo
-        if (imagenInput.files && imagenInput.files[0]) {
-            const archivo = imagenInput.files[0];
+        if (archivo) {
             const reader = new FileReader();
-            reader.onload = function (event) {
-                guardarDatos(event.target.result);
-            };
+            reader.onload = (event) => guardarDatos(event.target.result);
             reader.readAsDataURL(archivo);
         } else {
             guardarDatos(null);
@@ -105,19 +151,115 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
-// Función para guardar en el localStorage (por compatibilidad)
-function guardarEnLocalStorage(producto) {
-    let productos = JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
-    productos.push(producto);
-    localStorage.setItem("productosGiftcraft", JSON.stringify(productos));
+// ---------- Colores ----------
+function agregarInputColor(valor) {
+    const contenedor = document.getElementById("contenedorColores");
+    const btnAgregar = document.getElementById("btnAgregarColor");
+
+    const item = document.createElement("div");
+    item.className = "color-item";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "input-color";
+    input.value = valor;
+    input.maxLength = 7;
+    input.setAttribute("aria-label", "Seleccionar color en formato HEX");
+    pintarMuestra(input);
+
+    const actualizar = () => {
+        pintarMuestra(input);
+        document.getElementById("errorColores").classList.add("d-none");
+    };
+    input.addEventListener("input", actualizar);
+    input.addEventListener("change", actualizar);
+    // Evita borrar por accidente el valor oculto; el código HEX se edita en el selector Coloris
+    input.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab") e.preventDefault();
+    });
+
+    const btnQuitar = document.createElement("button");
+    btnQuitar.type = "button";
+    btnQuitar.className = "btn-quitar-color";
+    btnQuitar.title = "Eliminar color";
+    btnQuitar.setAttribute("aria-label", "Eliminar color");
+    btnQuitar.textContent = "−";
+    btnQuitar.addEventListener("click", () => item.remove());
+
+    item.append(input, btnQuitar);
+    contenedor.insertBefore(item, btnAgregar);
 }
 
-// Función para leer el localStorage y pintar las filas en el HTML
+// Aplica el color elegido al círculo
+function pintarMuestra(input) {
+    const valor = input.value.trim();
+    if (REGEX_HEX.test(valor)) {
+        input.style.backgroundColor = valor;
+        input.title = valor;
+    }
+}
+
+function establecerColores(lista) {
+    document.querySelectorAll("#contenedorColores .color-item").forEach(el => el.remove());
+    lista.forEach(color => agregarInputColor(color));
+}
+
+// ---------- Utilidades ----------
+function validarArchivoImagen(archivo) {
+    const tipoValido = ["image/jpeg", "image/png"].includes(archivo.type);
+    return tipoValido && archivo.size <= TAMANIO_MAX_IMAGEN;
+}
+
+function reiniciarFormulario() {
+    const form = document.getElementById("formProducto");
+    form.reset();
+    document.getElementById("productoId").value = "";
+    form.querySelectorAll(".is-invalid").forEach(el => el.classList.remove("is-invalid"));
+    ["errorTamanios", "errorColores", "errorImagen"].forEach(id =>
+        document.getElementById(id).classList.add("d-none"));
+    const preview = document.getElementById("previewImagen");
+    preview.removeAttribute("src");
+    preview.classList.add("d-none");
+    establecerColores(COLORES_POR_DEFECTO);
+}
+
+// Convierte precios antiguos como "25.000" al número 25000
+function convertirPrecio(valor) {
+    if (typeof valor === "number") return valor;
+    const soloDigitos = String(valor || "").replace(/\D/g, "");
+    return soloDigitos ? Number(soloDigitos) : 0;
+}
+
+function normalizarPreciosGuardados() {
+    const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
+    const normalizados = productos.map(p => ({ ...p, precio: convertirPrecio(p.precio) }));
+    localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(normalizados));
+}
+
+function capitalizar(texto) {
+    const t = String(texto || "").trim().toLowerCase();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function escaparHTML(texto) {
+    const div = document.createElement("div");
+    div.textContent = texto ?? "";
+    return div.innerHTML;
+}
+
+// Función para guardar en el localStorage (por compatibilidad)
+function guardarEnLocalStorage(producto) {
+    let productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
+    productos.push(producto);
+    localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(productos));
+}
+
+// ---------- Tabla ----------
 function cargarProductos() {
     const contenedor = document.getElementById("listaProductosContainer");
     if (!contenedor) return;
 
-    let productos = JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
+    const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
     contenedor.innerHTML = "";
 
     if (productos.length === 0) {
@@ -126,55 +268,56 @@ function cargarProductos() {
     }
 
     productos.forEach(producto => {
-        let circulosColores = '';
-        if (producto.colores && producto.colores.length > 0) {
-            producto.colores.forEach(color => {
-                circulosColores += `<span class="rounded-circle shadow-sm" style="width: 14px; height: 14px; background-color: ${color}; display: inline-block;" title="${color}"></span>`;
-            });
-        }
+        const circulosColores = (producto.colores || []).map(color =>
+            `<span class="rounded-circle shadow-sm" style="width: 16px; height: 16px; background-color: ${escaparHTML(color)}; display: inline-block;" title="${escaparHTML(color)}"></span>`
+        ).join("");
 
-        let badgesTamanios = '';
-        if (producto.tamanios && producto.tamanios.length > 0) {
-            producto.tamanios.forEach(t => {
-                badgesTamanios += `<span class="badge bg-light text-dark border rounded-circle d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; font-size: 0.7rem;">${t}</span>`;
-            });
-        }
+        const badgesTamanios = (producto.tamanios || []).map(t =>
+            `<span class="badge bg-light text-dark border rounded-circle d-flex align-items-center justify-content-center" style="width: 24px; height: 24px; font-size: 0.7rem;">${escaparHTML(t)}</span>`
+        ).join("");
+
+        const categoria = capitalizar(producto.categoria);
+        const claseCategoria = categoria === "Plantas"
+            ? "bg-success-subtle text-success border-success-subtle"
+            : "bg-danger-subtle text-danger border-danger-subtle";
+
+        const precio = convertirPrecio(producto.precio).toLocaleString("es-CO");
 
         const fila = document.createElement("div");
-        fila.className = "row align-items-center py-3 border-bottom";
+        fila.className = "row gx-3 align-items-center fila-producto";
         fila.innerHTML = `
-            <div class="col-4 col-md-1">
-                <img src="${producto.imagen}" alt="${producto.nombre}" class="rounded-3 shadow-sm"
-                    style="width: 45px; height: 45px; object-fit: cover;">
+            <div class="col-3 col-sm-2 col-lg-1">
+                <img src="${escaparHTML(producto.imagen)}" alt="${escaparHTML(producto.nombre)}" class="rounded-3 shadow-sm img-producto">
             </div>
-            <div class="col-8 col-md-2 fw-bold text-dark">
-                ${producto.nombre}
+            <div class="col-9 col-sm-10 col-lg-2 fw-bold text-dark text-break">
+                ${escaparHTML(producto.nombre)}
             </div>
-            <div class="col-6 col-md-2 mt-2 mt-md-0">
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1">${producto.categoria}</span>
+            <div class="col-6 col-lg-1 dato-producto">
+                <span class="etiqueta-movil d-lg-none">Categoría</span>
+                <span class="badge ${claseCategoria} border rounded-pill px-2 py-1">${escaparHTML(categoria)}</span>
             </div>
-            <div class="col-6 col-md-2 text-muted small text-truncate">
-                ${producto.descripcion}
+            <div class="col-12 col-lg-3 text-muted small dato-producto descripcion-producto">
+                <span class="etiqueta-movil d-lg-none">Descripción</span>
+                <span class="text-truncate-lg">${escaparHTML(producto.descripcion)}</span>
             </div>
-            <div class="col-6 col-md-1 text-success fw-semibold">
-                $ ${producto.precio}
+            <div class="col-6 col-lg-1 text-success fw-semibold text-nowrap dato-producto">
+                <span class="etiqueta-movil d-lg-none">Precio</span>
+                $ ${precio}
             </div>
-            <div class="col-6 col-md-1">
-                <div class="d-flex gap-1 align-items-center flex-wrap">
-                    ${circulosColores}
-                </div>
+            <div class="col-6 col-lg-2 dato-producto">
+                <span class="etiqueta-movil d-lg-none">Colores</span>
+                <div class="d-flex gap-1 align-items-center flex-wrap">${circulosColores}</div>
             </div>
-            <div class="col-6 col-md-1">
-                <div class="d-flex gap-1">
-                    ${badgesTamanios}
-                </div>
+            <div class="col-6 col-lg-1 dato-producto">
+                <span class="etiqueta-movil d-lg-none">Tamaño</span>
+                <div class="d-flex gap-1">${badgesTamanios}</div>
             </div>
-            <div class="col-12 col-md-1 text-md-end mt-2 mt-md-0">
+            <div class="col-12 col-lg-1 text-end dato-producto">
                 <div class="d-inline-flex gap-2">
-                    <button type="button" class="btn btn-light btn-sm text-primary border shadow-sm p-1 rounded-3" title="Editar" onclick="prepararEdicion(${producto.id})">
+                    <button type="button" class="btn btn-light btn-sm text-primary border shadow-sm rounded-3 btn-accion" title="Editar" onclick="prepararEdicion(${producto.id})">
                         <i class="bi bi-pencil"></i>
                     </button>
-                    <button type="button" class="btn btn-light btn-sm text-danger border shadow-sm p-1 rounded-3" title="Eliminar" onclick="eliminarProducto(${producto.id})">
+                    <button type="button" class="btn btn-light btn-sm text-danger border shadow-sm rounded-3 btn-accion" title="Eliminar" onclick="eliminarProducto(${producto.id})">
                         <i class="bi bi-trash"></i>
                     </button>
                 </div>
@@ -184,48 +327,43 @@ function cargarProductos() {
     });
 }
 
-// Función que carga los datos del producto al formulario y abre el modal para editar
+// Carga los datos del producto al formulario y abre el modal para editar
 function prepararEdicion(id) {
-    let productos = JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
-    const productoAEditar = productos.find(prod => prod.id === id);
+    const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
+    const producto = productos.find(prod => prod.id === id);
+    if (!producto) return;
 
-    if (!productoAEditar) return;
+    reiniciarFormulario();
 
-    // Rellenar los inputs del formulario con los datos existentes
-    document.getElementById("productoId").value = productoAEditar.id;
-    document.getElementById("nombreProducto").value = productoAEditar.nombre;
-    document.getElementById("categoriaProducto").value = productoAEditar.categoria;
-    document.getElementById("descripcionProducto").value = productoAEditar.descripcion;
-    document.getElementById("precioProducto").value = productoAEditar.precio;
+    document.getElementById("productoId").value = producto.id;
+    document.getElementById("nombreProducto").value = producto.nombre || "";
+    document.getElementById("categoriaProducto").value = capitalizar(producto.categoria) || "Plantas";
+    document.getElementById("descripcionProducto").value = producto.descripcion || "";
+    document.getElementById("precioProducto").value = convertirPrecio(producto.precio) || "";
 
+    const tamanios = producto.tamanios || [];
+    document.getElementById("sizeS").checked = tamanios.includes("S");
+    document.getElementById("sizeM").checked = tamanios.includes("M");
+    document.getElementById("sizeL").checked = tamanios.includes("L");
 
-    // Marcar tamaños si existen
-    document.getElementById("sizeS").checked = productoAEditar.tamanios.includes("S");
-    document.getElementById("sizeM").checked = productoAEditar.tamanios.includes("M");
-    document.getElementById("sizeL").checked = productoAEditar.tamanios.includes("L");
+    establecerColores(producto.colores && producto.colores.length ? producto.colores : COLORES_POR_DEFECTO);
 
-    // Rellenar colores si existen
-    if (productoAEditar.colores) {
-        const inputsColor = document.querySelectorAll(".input-color");
-        productoAEditar.colores.forEach((color, index) => {
-            if (inputsColor[index]) {
-                inputsColor[index].value = color;
-            }
-        });
+    // Mostrar la imagen actual (no es necesario volver a subirla)
+    if (producto.imagen) {
+        const preview = document.getElementById("previewImagen");
+        preview.src = producto.imagen;
+        preview.classList.remove("d-none");
     }
 
-    // Abrir el modal de Bootstrap de manera automática
-    const modalElement = document.getElementById("modalAgregarProducto");
-    const modal = new bootstrap.Modal(modalElement);
-    modal.show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("modalAgregarProducto")).show();
 }
 
-// Función para eliminar un producto del localStorage
+// Elimina un producto del localStorage
 function eliminarProducto(id) {
     if (confirm("¿Estás seguro de que deseas eliminar este producto?")) {
-        let productos = JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
+        let productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
         productos = productos.filter(prod => prod.id !== id);
-        localStorage.setItem("productosGiftcraft", JSON.stringify(productos));
+        localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(productos));
         cargarProductos();
     }
 }

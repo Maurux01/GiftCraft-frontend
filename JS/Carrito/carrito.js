@@ -293,6 +293,20 @@ function configurarCampoNumerico(id, formateador) {
 }
 
 function validarFormularioPago() {
+    // Dirección de envío obligatoria antes de pagar
+    const camposEnvio = [
+        { id: 'ciudadEnvio', mensaje: 'Ingresa la ciudad de envío.' },
+        { id: 'direccionEnvio', mensaje: 'Ingresa la dirección de envío.' }
+    ];
+    for (const { id, mensaje } of camposEnvio) {
+        const campo = document.getElementById(id);
+        if (campo && !campo.value.trim()) {
+            campo.classList.add('is-invalid');
+            campo.addEventListener('input', () => campo.classList.remove('is-invalid'), { once: true });
+            return { valido: false, mensaje, campo };
+        }
+    }
+
     const metodo = document.querySelector('input[name="metodoPago"]:checked');
     if (!metodo) {
         return {
