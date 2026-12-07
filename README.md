@@ -2,11 +2,12 @@
 REPOSITORIO NUEVO POR CAMBIOS EN EL GRUPO!
 
 
-- LINK DEL DEPLOY: https://maurux01.github.io/GiftCraft-frontend/
-- DEPLOY DEL BACKEND:https://giftcraft-backend.onrender.com
+-  DEPLOY DEL FRONTEND: https://maurux01.github.io/GiftCraft-frontend/
+- LINK DEPLOY BACKUP FRONTEND:https://giftcraft-drab.vercel.app/index.html
 - LINK DEL DEPLOY ADMIN: https://maurux01.github.io/GiftCraft-frontend/HTML/Admin/Dashboard.html
-- LINK DEPLOY BACKUP:https://giftcraft-frontend.netlify.app
-- Backup #2:https://giftcraft-drab.vercel.app/index.html
+- DEPLOY DEL BACKEND:https://giftcraft-backend.onrender.com
+
+
 
 - Problemática 
     Una emprendedora quiere vender productos DIY online pero no tiene dinero para comprar un host, le pide ayuda a sus amigos para que le ayuden a armar su  
