@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <h5 class="card-title">${producto.nombre}</h5>
                         <p class="card-text">${producto.categoria || ''}</p>
                         <div class="d-flex align-items-center justify-content-between gap-2 mt-auto pt-3">
-                            <p class="card-precio mb-0"><span class="precio-moneda">COP</span> $${Number(producto.precio).toLocaleString("es-CO")}</p>
+                            <p class="card-precio mb-0"><span class="precio-moneda">COP</span> $${Number(String(producto.precio ?? "").replace(/\D/g, "")).toLocaleString("es-CO")}</p>
                             ${botonCompra}
                         </div>
                     </div>
@@ -200,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
             precio.textContent = "";
             precio.appendChild(moneda);
             precio.appendChild(document.createTextNode(
-                ` $${Number(productoSeleccionado.precio).toLocaleString("es-CO")}`
+                ` $${Number(String(productoSeleccionado.precio ?? "").replace(/\D/g, "")).toLocaleString("es-CO")}`
             ));
         }
 
