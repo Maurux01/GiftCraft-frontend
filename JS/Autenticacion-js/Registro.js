@@ -1,3 +1,14 @@
+import { registrarUsuario } from '../Conexion/usuarios.js';
+import { ErrorApi } from '../Conexion/api.js';
+import { validarRegistro } from '../Conexion/validaciones.js';
+
+const CAMPOS_ERROR = {
+    nombre: 'campoVacio',
+    telefono: 'campoNumero',
+    correo: 'campoMensaje',
+    contrasena: 'campoContraseña'
+};
+
 document.addEventListener("DOMContentLoaded", () => {
     // --- ALTERNAR PESTAÑAS (TABS) ---
     const tabs = document.querySelectorAll('.mc-tab');
@@ -26,7 +37,6 @@ document.addEventListener("DOMContentLoaded", () => {
         t.addEventListener('click', () => showTab(t.dataset.tab));
     });
 
-    // Enlaces adicionales por si el usuario hace clic en "Regístrate" o "Inicia sesión" en el footer
     const linkToRegister = document.getElementById('mcToRegister');
     const linkToLogin = document.getElementById('mcToLogin');
 
@@ -43,6 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
             showTab('login');
         });
     }
+
     // --- VISIBILIDAD DE CONTRASEÑAS (ÍCONO DE OJO) ---
     const togglePassword = (inputId, iconId) => {
         const input = document.getElementById(inputId);
@@ -57,117 +68,165 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
-    // Activamos el ojo para los tres campos de contraseña del login y registro
     togglePassword('mc-pass', 'togglePassLogin');
     togglePassword('mc-reg-pass', 'togglePassReg');
     togglePassword('mc-reg-pass-confirm', 'togglePassRegConfirm');
 
-
-    // --- 3. VALIDACIÓN Y CAPTURA DE DATOS EN EL REGISTRO ---
+    // --- VALIDACIÓN, REGISTRO EN LA API Y CAPTURA DE DATOS ---
     const formUser = document.getElementById("mcFormRegister");
 
     if (formUser) {
-        formUser.addEventListener("submit", (evento) => {
-            evento.preventDefault(); // Evitamos que la página se recargue
+        formUser.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
 
-            // Limpiar mensajes de error previos
-            document.getElementById("campoVacio").textContent = "";
-            document.getElementById("campoNumero").textContent = "";
-            document.getElementById("campoMensaje").textContent = "";
-            document.getElementById("campoContraseña").textContent = "";
-            document.getElementById("MensajeError").textContent = "";
+            limpiarErrores();
 
-            // Capturar elementos del DOM
-            const nombre = document.getElementById("mc-reg-name");
-            const celular = document.getElementById("mc-reg-phone");
-            const correo = document.getElementById("mc-reg-email");
+            const nombre = document.getElementById("mc-reg-name").value;
+            const celular = document.getElementById("mc-reg-phone").value;
+            const correo = document.getElementById("mc-reg-email").value;
             const pass = document.getElementById("mc-reg-pass").value;
             const passConfirm = document.getElementById("mc-reg-pass-confirm").value;
 
-            // Validación 1: Campo nombre vacío
-            if (nombre.value.trim() === '') {
-                document.getElementById("campoVacio").textContent = "¡El nombre completo no puede quedar vacío!";
-                nombre.focus();
-                return;
+            const errores = validarRegistro({ nombre, telefono: celular, correo, contrasena: pass });
+            if (!pass || pass !== passConfirm) {
+                errores.contrasena = !pass
+                    ? "La contraseña es obligatoria"
+                    : "¡Las contraseñas no coinciden. Revísalas!";
             }
 
-            // Validación 2: Número de celular (mínimo 10 dígitos)
-            if (celular.value.trim().length < 10) {
-                document.getElementById("campoNumero").textContent = "¡El número de celular debe tener al menos 10 dígitos!";
-                celular.focus();
-                return;
-            }
-
-            // Validación 3: Verificar correos duplicados en localStorage
-            const usuariosRegistrados = JSON.parse(localStorage.getItem("usuariosRegistro")) || [];
-            const correoExistente = usuariosRegistrados.some(
-                usuario => usuario.email.toLowerCase() === correo.value.trim().toLowerCase()
-            );
-
-            if (correoExistente) {
-                document.getElementById("campoMensaje").textContent = "¡Este correo electrónico ya está registrado. Inicia sesión!";
-                correo.focus();
-                return;
-            }
-
-            // Validación 4: Contraseñas débiles
             const errorContrasenia = esContraseniaDebil(pass);
-            if (errorContrasenia) {
-                document.getElementById("campoContraseña").textContent = errorContrasenia;
-                document.getElementById("mc-reg-pass").focus();
+            if (!errores.contrasena && errorContrasenia) errores.contrasena = errorContrasenia;
+
+            if (Object.keys(errores).length > 0) {
+                mostrarErroresDeCampo(errores);
+                enfocarPrimerError(errores);
                 return;
             }
 
-            // Validación 5: Coincidencia de contraseñas
-            if (pass !== passConfirm) {
-                document.getElementById("campoContraseña").textContent = "¡Las contraseñas no coinciden. Revísalas!";
-                return;
+            const boton = formUser.querySelector('button[type="submit"]');
+            const textoOriginal = boton ? boton.textContent : '';
+            if (boton) {
+                boton.disabled = true;
+                boton.textContent = "Creando cuenta...";
             }
 
-            const email = correo.value.trim().toLowerCase();
-            const rol = email.includes("giftcraft") ? "admin" : "cliente";
+            try {
+                await registrarUsuario({
+                    nombre,
+                    telefono: celular,
+                    correo,
+                    contrasena: pass
+                });
 
-            // --- 4. GUARDAR EN LOCALSTORAGE ---
-            const datosFormulario = {
-                id: Date.now(),
-                name: nombre.value.trim(),
-                phone: celular.value.trim(),
-                email,
-                password: pass,
-                rol,
-                fechaRegistro: new Date().toLocaleDateString()
-            };
+                formUser.reset();
+                const mensajeExito = document.getElementById("MensajeError");
+                mensajeExito.style.color = "#5e8a3a";
+                mensajeExito.textContent = "¡Cuenta creada con éxito!";
 
+                const correoIngresado = correo.trim().toLowerCase();
+                const inputLogin = document.getElementById("mc-user");
+                if (inputLogin) inputLogin.value = correoIngresado;
 
+                const continuarAlLogin = () => {
+                    mensajeExito.textContent = "";
+                    mensajeExito.style.color = "";
+                    showTab('login');
+                };
 
-
-            guardarEnLocalStorage(datosFormulario, "usuariosRegistro");
-
-            // Limpiar formulario y mostrar mensaje de éxito en pantalla
-            formUser.reset();
-            const mensajeExito = document.getElementById("MensajeError");
-            mensajeExito.style.color = "#5e8a3a"; // Color verde éxito opcional
-            mensajeExito.textContent = "¡Cuenta creada con éxito!";
-
-            const continuarAlLogin = () => {
-                mensajeExito.textContent = ""; // Limpiar mensaje
-                showTab('login');
-            };
-
-            if (typeof Swal !== "undefined") {
-                Swal.fire({
-                    icon: "success",
-                    title: "¡Registro completado!",
-                    text: "Tu cuenta se creó correctamente.",
-                    confirmButtonText: "Continuar"
-                }).then(continuarAlLogin);
-            } else {
-                window.alert("¡Registro completado! Tu cuenta se creó correctamente.");
-                continuarAlLogin();
+                if (typeof Swal !== "undefined") {
+                    Swal.fire({
+                        icon: "success",
+                        title: "¡Registro completado!",
+                        text: "Tu cuenta se creó correctamente. Ya puedes iniciar sesión.",
+                        confirmButtonText: "Continuar"
+                    }).then(continuarAlLogin);
+                } else {
+                    window.alert("¡Registro completado! Tu cuenta se creó correctamente.");
+                    continuarAlLogin();
+                }
+            } catch (error) {
+                mostrarErrorDeApi(error);
+            } finally {
+                if (boton) {
+                    boton.disabled = false;
+                    boton.textContent = textoOriginal;
+                }
             }
         });
     }
 });
+
+function limpiarErrores() {
+    Object.values(CAMPOS_ERROR).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = "";
+    });
+
+    const general = document.getElementById("MensajeError");
+    if (general) {
+        general.textContent = "";
+        general.style.color = "";
+    }
+}
+
+function mostrarErroresDeCampo(errores) {
+    Object.entries(errores).forEach(([campo, mensaje]) => {
+        const id = CAMPOS_ERROR[campo];
+        const el = id ? document.getElementById(id) : null;
+        if (el) el.textContent = mensaje;
+    });
+}
+
+function enfocarPrimerError(errores) {
+    const orden = [
+        ['nombre', 'mc-reg-name'],
+        ['telefono', 'mc-reg-phone'],
+        ['correo', 'mc-reg-email'],
+        ['contrasena', 'mc-reg-pass']
+    ];
+
+    const encontrado = orden.find(([campo]) => errores[campo]);
+    if (encontrado) document.getElementById(encontrado[1])?.focus();
+}
+
+function mostrarErrorDeApi(error) {
+    if (!(error instanceof ErrorApi)) {
+        console.error(error);
+        mostrarMensajeGeneral("Ocurrió un error inesperado. Intenta de nuevo.");
+        return;
+    }
+
+    if (error.campos && Object.keys(error.campos).length > 0) {
+        mostrarErroresDeCampo(error.campos);
+        enfocarPrimerError(error.campos);
+    }
+
+    if (error.status === 409) {
+        const campoCorreo = document.getElementById("campoMensaje");
+        if (campoCorreo) campoCorreo.textContent = "¡Este correo electrónico ya está registrado. Inicia sesión!";
+        document.getElementById("mc-reg-email")?.focus();
+        return;
+    }
+
+    if (error.status === 0) {
+        mostrarMensajeGeneral(error.message);
+        return;
+    }
+
+    if (error.status === 400 && Object.keys(error.campos || {}).length > 0) {
+        mostrarMensajeGeneral("Revisa los datos marcados en rojo.");
+        return;
+    }
+
+    mostrarMensajeGeneral(error.message || "No se pudo crear la cuenta.");
+}
+
+function mostrarMensajeGeneral(mensaje) {
+    const general = document.getElementById("MensajeError");
+    if (!general) return;
+    general.style.color = "#b02a37";
+    general.textContent = mensaje;
+}
 
 // Función para verificar si la contraseña es débil o común
 function esContraseniaDebil(password) {
@@ -177,7 +236,7 @@ function esContraseniaDebil(password) {
         "admin", "111111", "000000"
     ];
 
-    if (contraseniasProhibidas.includes(password.toLowerCase())) {
+    if (contraseniasProhibidas.includes(String(password).toLowerCase())) {
         return "¡Esta contraseña es demasiado común y fácil de adivinar! Elige otra.";
     }
 
@@ -186,16 +245,8 @@ function esContraseniaDebil(password) {
         return "La contraseña no puede estar formada por un solo carácter repetido.";
     }
 
-    if (password.length < 6) {
-        return "La contraseña debe tener al menos 6 caracteres.";
+    if (password.length < 8) {
+        return "La contraseña debe tener al menos 8 caracteres.";
     }
     return null;
 }
-
-// Función auxiliar para guardar en localStorage
-function guardarEnLocalStorage(nuevoObjeto, claveStorage) {
-    let registrosActuales = JSON.parse(localStorage.getItem(claveStorage)) || [];
-    registrosActuales.push(nuevoObjeto);
-    localStorage.setItem(claveStorage, JSON.stringify(registrosActuales));
-}
-

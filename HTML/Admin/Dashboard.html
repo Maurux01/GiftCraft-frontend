@@ -97,8 +97,8 @@
                                 <div class="col-md-6">
                                     <label for="nombreProducto" class="form-label">Nombre del producto *</label>
                                     <input type="text" class="form-control" id="nombreProducto"
-                                        placeholder="Ej: Flor" required>
-                                    <div class="invalid-feedback">Escribe el nombre del producto.</div>
+                                        placeholder="Ej: Flor" maxlength="50" required>
+                                    <div class="invalid-feedback">Escribe el nombre del producto (máximo 50 caracteres).</div>
                                 </div>
 
                                 <!-- Categoría -->
@@ -114,16 +114,16 @@
                                 <div class="col-12">
                                     <label for="descripcionProducto" class="form-label">Descripción *</label>
                                     <textarea class="form-control" id="descripcionProducto" rows="3"
-                                        placeholder="Describe tu producto..." required></textarea>
-                                    <div class="invalid-feedback">Escribe una descripción.</div>
+                                        placeholder="Describe tu producto..." maxlength="100" required></textarea>
+                                    <div class="invalid-feedback">Escribe una descripción de máximo 100 caracteres.</div>
                                 </div>
 
                                 <!-- Precio (COP) -->
                                 <div class="col-md-6">
                                     <label for="precioProducto" class="form-label">Precio (COP) *</label>
                                     <input type="number" class="form-control" id="precioProducto" placeholder="Ej: 12000"
-                                        min="1" step="1" inputmode="numeric" required>
-                                    <div class="invalid-feedback">Ingresa solo números enteros mayores a 0, sin puntos.</div>
+                                        min="1" max="99999999" step="1" inputmode="numeric" required>
+                                    <div class="invalid-feedback">Ingresa solo números enteros entre 1 y 99.999.999, sin puntos.</div>
                                 </div>
 
 
@@ -194,7 +194,7 @@
     <script src="https://cdn.jsdelivr.net/gh/mdbassit/Coloris@latest/dist/coloris.min.js"></script>
     <!-- personal JS -->
     <script src="../../JS/components.js"></script>
-    <script src="../../JS/Admin-JS/Dashboard.js"></script>
+    <script type="module" src="../../JS/Admin-JS/Dashboard.js"></script>
 </body>
 
 </html>

@@ -1,3 +1,12 @@
+import {
+    listarProductos,
+    crearProducto,
+    actualizarProducto,
+    eliminarProducto as eliminarProductoApi
+} from '../Conexion/productos.js';
+import { ErrorApi } from '../Conexion/api.js';
+import { leerToken } from '../Conexion/sesion.js';
+
 const CLAVE_PRODUCTOS = "productosGiftcraft";
 const COLORES_POR_DEFECTO = ["#ff0000", "#00ff00", "#0000ff"];
 const REGEX_HEX = /^#[0-9a-f]{6}$/i;
@@ -6,8 +15,9 @@ const TAMANIO_MAX_IMAGEN = 5 * 1024 * 1024; // 5 MB
 document.addEventListener("DOMContentLoaded", () => {
 
     const sesion = obtenerSesionActiva();
+    const token = leerToken();
 
-    if (!sesion || sesion.rol !== "admin") {
+    if (!sesion || String(sesion.rol).toLowerCase() !== "admin" || !token) {
         window.location.replace("../Login/Login.html");
         return;
     }
@@ -60,7 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
     reiniciarFormulario();
     cargarProductos();
 
-    formProducto.addEventListener("submit", (e) => {
+    formProducto.addEventListener("submit", async (e) => {
         e.preventDefault();
 
         const idEditando = document.getElementById("productoId").value;
@@ -82,19 +92,27 @@ document.addEventListener("DOMContentLoaded", () => {
         if (document.getElementById("sizeM").checked) tamanios.push("M");
         if (document.getElementById("sizeL").checked) tamanios.push("L");
 
-        let productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
-        const productoExistente = idEditando ? productos.find(p => p.id == idEditando) : null;
+        const productos = leerProductosCache();
+        const productoExistente = idEditando
+            ? productos.find(p => String(p.id) === String(idEditando))
+            : null;
         const archivo = imagenInput.files && imagenInput.files[0];
 
         // ---------- Validaciones ----------
         let valido = true;
 
-        if (!nombre) { inputNombre.classList.add("is-invalid"); valido = false; }
-        if (!descripcion) { inputDescripcion.classList.add("is-invalid"); valido = false; }
+        if (!nombre || nombre.length > 50) {
+            inputNombre.classList.add("is-invalid");
+            valido = false;
+        }
+        if (!descripcion || descripcion.length > 100) {
+            inputDescripcion.classList.add("is-invalid");
+            valido = false;
+        }
 
         // Precio: solo enteros (sin puntos ni letras) mayores a 0
         const precio = Number(precioTexto);
-        if (!/^\d+$/.test(precioTexto) || precio <= 0) {
+        if (!/^\d+$/.test(precioTexto) || !Number.isSafeInteger(precio) || precio <= 0 || precio > 99999999) {
             inputPrecio.classList.add("is-invalid");
             valido = false;
         }
@@ -116,37 +134,48 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!valido) return;
 
-        // ---------- Guardar ----------
-        const guardarDatos = (imagenBase64) => {
-            if (productoExistente) {
-                productos = productos.map(prod => prod.id == idEditando
-                    ? { ...prod, nombre, categoria, descripcion, precio, tamanios, colores,
-                        imagen: imagenBase64 || prod.imagen }
-                    : prod);
-                alert("¡Producto actualizado con éxito!");
-            } else {
-                productos.push({
-                    id: Date.now(),
-                    nombre, categoria, descripcion, precio, tamanios, colores,
-                    imagen: imagenBase64
-                });
-                alert("¡Producto guardado con éxito!");
-            }
+        // ---------- Guardar en la API ----------
+        const botonGuardar = document.querySelector('button[form="formProducto"]');
+        const textoOriginal = botonGuardar ? botonGuardar.textContent : '';
+        if (botonGuardar) {
+            botonGuardar.disabled = true;
+            botonGuardar.textContent = idEditando ? "Actualizando..." : "Guardando...";
+        }
 
-            localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(productos));
+        try {
+            const imagenBase64 = archivo
+                ? await leerArchivoComoDataUrl(archivo)
+                : (productoExistente?.imagen || "");
+
+            const datos = {
+                nombre,
+                categoria,
+                descripcion,
+                precio,
+                colores,
+                tamanios,
+                imagen: imagenBase64
+            };
+
+            const guardado = idEditando
+                ? await actualizarProductoApi(idEditando, datos)
+                : await crearProductoApi(datos);
+
+            actualizarCacheConProducto(guardado, idEditando);
 
             const modal = bootstrap.Modal.getInstance(modalElement);
             if (modal) modal.hide();
             reiniciarFormulario();
-            cargarProductos();
-        };
+            await cargarProductos();
 
-        if (archivo) {
-            const reader = new FileReader();
-            reader.onload = (event) => guardarDatos(event.target.result);
-            reader.readAsDataURL(archivo);
-        } else {
-            guardarDatos(null);
+            alert(idEditando ? "¡Producto actualizado con éxito!" : "¡Producto guardado con éxito!");
+        } catch (error) {
+            mostrarErrorProducto(error);
+        } finally {
+            if (botonGuardar) {
+                botonGuardar.disabled = false;
+                botonGuardar.textContent = textoOriginal;
+            }
         }
     });
 });
@@ -247,19 +276,100 @@ function escaparHTML(texto) {
     return div.innerHTML;
 }
 
-// Función para guardar en el localStorage (por compatibilidad)
-function guardarEnLocalStorage(producto) {
-    let productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
-    productos.push(producto);
+// ---------- Caché local (se sincroniza con la API) ----------
+function leerProductosCache() {
+    try {
+        const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS));
+        return Array.isArray(productos) ? productos : [];
+    } catch {
+        return [];
+    }
+}
+
+function guardarProductosCache(productos) {
     localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(productos));
 }
 
+function normalizarProductoApi(producto) {
+    return {
+        ...producto,
+        id: Number(producto.id),
+        precio: convertirPrecio(producto.precio),
+        colores: Array.isArray(producto.colores) ? producto.colores.filter(Boolean) : [],
+        tamanios: Array.isArray(producto.tamanios) ? producto.tamanios.filter(Boolean) : [],
+        imagen: producto.imagen || ""
+    };
+}
+
+function actualizarCacheConProducto(producto, idEditando) {
+    const productos = leerProductosCache();
+    const sinElAnterior = idEditando
+        ? productos.filter(p => String(p.id) !== String(idEditando))
+        : productos;
+    sinElAnterior.push(normalizarProductoApi(producto));
+    guardarProductosCache(sinElAnterior);
+}
+
+function leerArchivoComoDataUrl(archivo) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => resolve(event.target.result);
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen seleccionada."));
+        reader.readAsDataURL(archivo);
+    });
+}
+
+function mostrarErrorProducto(error) {
+    if (!(error instanceof ErrorApi)) {
+        console.error(error);
+        alert("Ocurrió un error inesperado al guardar el producto.");
+        return;
+    }
+
+    const campos = error.campos || {};
+    const mapaInputs = {
+        nombre: "nombreProducto",
+        descripcion: "descripcionProducto",
+        precio: "precioProducto"
+    };
+
+    Object.entries(campos).forEach(([campo, mensaje]) => {
+        const id = mapaInputs[campo];
+        if (id) document.getElementById(id)?.classList.add("is-invalid");
+        if (campo === "colores") document.getElementById("errorColores")?.classList.remove("d-none");
+        if (campo === "tamanios") document.getElementById("errorTamanios")?.classList.remove("d-none");
+        if (campo === "imagen") document.getElementById("errorImagen")?.classList.remove("d-none");
+        if (mensaje && campo === "categoria") console.warn("Categoría:", mensaje);
+    });
+
+    if (error.status === 401) {
+        alert("Tu sesión venció o no tienes un token válido. Vuelve a iniciar sesión como administrador.");
+        window.location.replace("../Login/Login.html");
+        return;
+    }
+
+    alert(error.message || "No se pudo guardar el producto.");
+}
+
 // ---------- Tabla ----------
-function cargarProductos() {
+async function cargarProductos() {
     const contenedor = document.getElementById("listaProductosContainer");
     if (!contenedor) return;
 
-    const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
+    contenedor.innerHTML = `<p class="text-center text-muted py-3 m-0">Cargando productos...</p>`;
+
+    let productos = [];
+    try {
+        const respuesta = await listarProductos();
+        productos = Array.isArray(respuesta)
+            ? respuesta.map(normalizarProductoApi)
+            : [];
+        guardarProductosCache(productos);
+    } catch (error) {
+        console.warn("No se pudo cargar la lista desde la API. Se usa la caché local:", error);
+        productos = leerProductosCache().map(normalizarProductoApi);
+    }
+
     contenedor.innerHTML = "";
 
     if (productos.length === 0) {
@@ -329,8 +439,8 @@ function cargarProductos() {
 
 // Carga los datos del producto al formulario y abre el modal para editar
 function prepararEdicion(id) {
-    const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
-    const producto = productos.find(prod => prod.id === id);
+    const productos = leerProductosCache();
+    const producto = productos.find(prod => String(prod.id) === String(id));
     if (!producto) return;
 
     reiniciarFormulario();
@@ -358,12 +468,20 @@ function prepararEdicion(id) {
     bootstrap.Modal.getOrCreateInstance(document.getElementById("modalAgregarProducto")).show();
 }
 
-// Elimina un producto del localStorage
-function eliminarProducto(id) {
-    if (confirm("¿Estás seguro de que deseas eliminar este producto?")) {
-        let productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
-        productos = productos.filter(prod => prod.id !== id);
-        localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(productos));
-        cargarProductos();
+// Elimina un producto en la API
+async function eliminarProducto(id) {
+    if (!confirm("¿Estás seguro de que deseas eliminar este producto?")) return;
+
+    try {
+        await eliminarProductoApi(id);
+        const productos = leerProductosCache().filter(prod => String(prod.id) !== String(id));
+        guardarProductosCache(productos);
+        await cargarProductos();
+    } catch (error) {
+        mostrarErrorProducto(error);
     }
 }
+
+// Los botones de la tabla usan onclick, por eso se exponen en window.
+window.prepararEdicion = prepararEdicion;
+window.eliminarProducto = eliminarProducto;

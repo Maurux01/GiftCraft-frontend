@@ -1,3 +1,5 @@
+import { listarProductos } from '../Conexion/productos.js';
+
 // Convierte un HEX a un nombre de color aproximado
 function nombreColorHex(hex) {
     const valor = String(hex ?? "").trim();
@@ -61,6 +63,32 @@ function obtenerCarritoLocal() {
 }
 
 
+// Carga los productos desde la API y deja una copia en caché para el resto del frontend.
+async function obtenerProductos() {
+    try {
+        const respuesta = await listarProductos();
+        if (Array.isArray(respuesta)) {
+            const productos = respuesta.map(normalizarProductoApi);
+            localStorage.setItem("productosGiftcraft", JSON.stringify(productos));
+            return productos;
+        }
+    } catch (error) {
+        console.warn("No se pudo cargar la lista desde la API. Se usa la caché local:", error);
+    }
+
+    return JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
+}
+
+function normalizarProductoApi(producto) {
+    return {
+        ...producto,
+        id: Number(producto.id),
+        colores: Array.isArray(producto.colores) ? producto.colores.filter(Boolean) : [],
+        tamanios: Array.isArray(producto.tamanios) ? producto.tamanios.filter(Boolean) : [],
+        imagen: producto.imagen || ""
+    };
+}
+
 // Cuando el header (y su offcanvas) terminen de cargar, renderizar el carrito
 window.addEventListener("headerLoaded", () => {
     if (typeof renderizarOffcanvas === "function") {
@@ -68,16 +96,25 @@ window.addEventListener("headerLoaded", () => {
     }
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-    const productos = JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
+document.addEventListener("DOMContentLoaded", async () => {
     const contenedor = document.getElementById("contenedorProductos");
     const filtroContenedor = document.getElementById("filtroProductosContenedor");
     const botonesFiltro = document.querySelectorAll("[data-categoria-filtro]");
     const mensajeFiltroVacio = document.getElementById("mensajeFiltroVacio");
-    const sesion = typeof obtenerSesionActiva === "function" ? obtenerSesionActiva() : null;
-    const esAdmin = sesion && sesion.rol === "admin";
 
     if (!contenedor) return;
+
+    contenedor.innerHTML = `
+        <div class="w-100 d-flex justify-content-center align-items-center">
+            <div class="mensaje-sin-productos-contenedor text-center">
+                <h4 class="mensaje-sin-productos">Cargando productos...</h4>
+            </div>
+        </div>`;
+
+    const productos = await obtenerProductos();
+
+    const sesion = typeof obtenerSesionActiva === "function" ? obtenerSesionActiva() : null;
+    const esAdmin = sesion && String(sesion.rol).toLowerCase() === "admin";
 
     botonModalAgregar?.classList.toggle("d-none", Boolean(esAdmin));
 

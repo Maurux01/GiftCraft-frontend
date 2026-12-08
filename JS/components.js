@@ -121,7 +121,7 @@ function renderizarUsuarioHeader(contenedor = document) {
     }
 
     const sesion = obtenerSesionActiva();
-    const esAdmin = sesion && sesion.rol === "admin";
+    const esAdmin = sesion && String(sesion.rol).toLowerCase() === "admin";
     const enlaceProductos = contenedor.querySelector('a[href*="productos.html"]');
     const enlaceCarrito = contenedor.querySelector(".gc-cart");
     const carritoOffcanvas = contenedor.querySelector("#offcanvasCart");
@@ -139,7 +139,9 @@ function renderizarUsuarioHeader(contenedor = document) {
         perfilLink.classList.add("gc-user-chip");
         perfilLink.setAttribute(
             "href",
-            sesion.rol === "admin" ? getRootPrefix() + "HTML/Admin/Dashboard.html" : "#"
+            String(sesion.rol).toLowerCase() === "admin"
+                ? getRootPrefix() + "HTML/Admin/Dashboard.html"
+                : "#"
         );
         perfilLink.setAttribute("title", `Sesión iniciada como ${sesion.name}`);
 
@@ -161,7 +163,8 @@ function renderizarUsuarioHeader(contenedor = document) {
                 e.preventDefault();
                 e.stopPropagation();
                 localStorage.removeItem("sesionActivaGiftcraft");
-                if (sesion.rol === "admin") {
+                localStorage.removeItem("giftcraft.token");
+                if (String(sesion.rol).toLowerCase() === "admin") {
                     window.location.href = getRootPrefix() + "HTML/productos.html";
                     return;
                 }
@@ -438,7 +441,7 @@ function inicializarEventosOffcanvas() {
     _offcanvasEventosInicializados = true;
     offcanvasEl.addEventListener("click", (e) => {
         const sesion = obtenerSesionActiva();
-        if (sesion && sesion.rol === "admin") {
+        if (sesion && String(sesion.rol).toLowerCase() === "admin") {
             e.preventDefault();
             return;
         }
