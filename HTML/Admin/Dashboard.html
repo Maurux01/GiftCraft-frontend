@@ -48,11 +48,34 @@
         
         <br>
 
-        <!-- Botón para activar el Modal -->
-        <button type="button" class="btn btn-verde-minecraft mb-3" data-bs-toggle="modal"
-            data-bs-target="#modalAgregarProducto">
-            + Agregar nuevo producto
-        </button>
+        <!-- Botones de acciones del panel -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <!-- Botón para activar el Modal -->
+            <button type="button" class="btn btn-verde-minecraft" data-bs-toggle="modal"
+                data-bs-target="#modalAgregarProducto">
+                + Agregar nuevo producto
+            </button>
+
+            <!-- Botón para mostrar la lista de pedidos -->
+            <button type="button" class="btn btn-morado-minecraft" id="btnVerPedidos"
+                aria-expanded="false" aria-controls="seccionPedidos">
+                <i class="bi bi-receipt me-1"></i> Ver pedidos
+            </button>
+        </div>
+
+        <!-- Lista de pedidos (se carga desde GET /api/pedidos) -->
+        <div class="card card-crema border-0 rounded-4 shadow-sm p-3 mb-3 d-none" id="seccionPedidos">
+            <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-1">
+                <h2 class="h6 m-0 fw-bold text-marron">
+                    <i class="bi bi-receipt me-1"></i> Pedidos registrados
+                </h2>
+                <span class="badge bg-secondary-subtle text-secondary border rounded-pill" id="contadorPedidos">0 pedidos</span>
+            </div>
+
+            <div id="listaPedidosContainer">
+                <!-- Aquí se pintan los pedidos que devuelve la API -->
+            </div>
+        </div>
 
         <div class="card card-crema border-0 rounded-4 shadow-sm p-3 mb-3">
             <!-- Encabezados de la lista -->

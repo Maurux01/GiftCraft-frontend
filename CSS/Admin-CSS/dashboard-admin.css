@@ -90,6 +90,36 @@ body {
   background-color: #729645 !important;
 }
 
+/* Botón morado para la lista de pedidos (solo dashboard) */
+.contenido-principal .btn-morado-minecraft {
+  background-color: var(--MoradoCreativo) !important;
+  color: #fff;
+  font-family: var(--font-pixel-title);
+  border: 2px solid #6d38d3 !important;
+  box-shadow: 0 5px 0 #5b21b6 !important;
+  font-size: 1.1rem;
+}
+
+.contenido-principal .btn-morado-minecraft:hover {
+  background-color: #7c3aed !important;
+  color: #fff;
+}
+
+.text-marron {
+  color: var(--MarronTierra);
+}
+
+/* Lista de pedidos traída de GET /api/pedidos */
+.fila-pedido {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid #e6d9c5;
+}
+
+.fila-pedido:last-child {
+  border-bottom: 0;
+  padding-bottom: 0.25rem;
+}
+
 .badge-sobre {
   background-color: #83a854;
   color: #333;

@@ -4,6 +4,7 @@ import {
     actualizarProducto as actualizarProductoApi,
     eliminarProducto as eliminarProductoApi
 } from '../Conexion/productos.js';
+import { listarPedidos } from '../Conexion/pedidos.js';
 import { ErrorApi } from '../Conexion/api.js';
 import { leerToken } from '../Conexion/sesion.js';
 
@@ -24,6 +25,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const formProducto = document.getElementById("formProducto");
     const modalElement = document.getElementById("modalAgregarProducto");
+
+    const btnVerPedidos = document.getElementById("btnVerPedidos");
+    if (btnVerPedidos) btnVerPedidos.addEventListener("click", alternarPedidos);
 
     // Selector de color: abre directamente en formato HEX
     if (window.Coloris) {
@@ -480,6 +484,148 @@ async function eliminarProducto(id) {
     } catch (error) {
         mostrarErrorProducto(error);
     }
+}
+
+// ---------- Pedidos ----------
+function formatearMoneda(valor) {
+    return Number(valor || 0).toLocaleString("es-CO");
+}
+
+// Muestra u oculta la lista de pedidos y la carga desde la API al abrirla
+async function alternarPedidos() {
+    const seccion = document.getElementById("seccionPedidos");
+    const boton = document.getElementById("btnVerPedidos");
+    if (!seccion) return;
+
+    const seMostrara = seccion.classList.contains("d-none");
+    seccion.classList.toggle("d-none", !seMostrara);
+    if (boton) boton.setAttribute("aria-expanded", String(seMostrara));
+
+    if (seMostrara) {
+        await cargarPedidos();
+        seccion.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
+// GET /api/pedidos (requiere token de administrador)
+async function cargarPedidos() {
+    const contenedor = document.getElementById("listaPedidosContainer");
+    const contador = document.getElementById("contadorPedidos");
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `<p class="text-center text-muted py-3 m-0">Cargando pedidos...</p>`;
+    if (contador) contador.textContent = "Cargando...";
+
+    let pedidos = [];
+    try {
+        const respuesta = await listarPedidos();
+        pedidos = Array.isArray(respuesta) ? respuesta : [];
+    } catch (error) {
+        console.error("No se pudieron cargar los pedidos desde la API:", error);
+        if (contador) contador.textContent = "Error";
+
+        if (error instanceof ErrorApi && error.status === 401) {
+            alert("Tu sesión venció o no tienes permisos de administrador. Vuelve a iniciar sesión.");
+            window.location.replace("../Login/Login.html");
+            return;
+        }
+
+        contenedor.innerHTML = `<p class="text-center text-danger py-3 m-0">No se pudieron cargar los pedidos. Revisa la conexión con la API e inténtalo de nuevo.</p>`;
+        return;
+    }
+
+    if (contador) {
+        contador.textContent = `${pedidos.length} ${pedidos.length === 1 ? "pedido" : "pedidos"}`;
+    }
+
+    if (pedidos.length === 0) {
+        contenedor.innerHTML = `<p class="text-center text-muted py-3 m-0">No hay pedidos registrados todavía.</p>`;
+        return;
+    }
+
+    const productos = leerProductosCache();
+    contenedor.innerHTML = "";
+    pedidos.forEach(pedido => {
+        contenedor.appendChild(crearFilaPedido(pedido, productos));
+    });
+}
+
+function crearFilaPedido(pedido, productos) {
+    const detalles = Array.isArray(pedido.detalles) ? pedido.detalles : [];
+
+    const filasDetalle = detalles.map(detalle => {
+        const producto = productos.find(p => String(p.id) === String(detalle.productoId));
+        const nombre = producto ? producto.nombre : `Producto #${detalle.productoId}`;
+        const cantidad = Number(detalle.cantidad) || 0;
+
+        const color = detalle.color
+            ? `<span class="d-inline-flex align-items-center gap-1">
+                    <span class="rounded-circle border shadow-sm" style="width: 12px; height: 12px; background-color: ${escaparHTML(detalle.color)}; display: inline-block;"></span>
+                    ${escaparHTML(detalle.color)}
+               </span>`
+            : "";
+
+        const tamanio = detalle.tamanio
+            ? `<span class="badge bg-light text-dark border rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 22px; height: 22px; font-size: 0.7rem;">${escaparHTML(detalle.tamanio)}</span>`
+            : "";
+
+        return `
+            <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white border rounded-3 px-2 py-1">
+                <span class="fw-semibold text-dark text-break">
+                    ${escaparHTML(nombre)} <span class="text-muted fw-normal">x${cantidad}</span>
+                </span>
+                <span class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+                    ${color}
+                    ${tamanio}
+                    <span>$ ${formatearMoneda(detalle.precioUnitario)} c/u</span>
+                    <span class="fw-semibold text-success">$ ${formatearMoneda(detalle.subtotal)}</span>
+                </span>
+            </li>
+        `;
+    }).join("");
+
+    const item = document.createElement("div");
+    item.className = "fila-pedido";
+    item.innerHTML = `
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-2 mb-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
+                    Pedido #${escaparHTML(pedido.id)}
+                </span>
+                <span class="text-muted small"><i class="bi bi-person me-1"></i>Usuario #${escaparHTML(pedido.usuarioId)}</span>
+            </div>
+            <div class="fw-bold text-success text-nowrap">Total: $ ${formatearMoneda(pedido.totalPedido)}</div>
+        </div>
+
+        <div class="row g-2 small">
+            <div class="col-12 col-md-6">
+                <span class="etiqueta-movil">Envío</span>
+                <div class="text-dark text-break">
+                    <i class="bi bi-geo-alt me-1"></i>${escaparHTML(pedido.ciudadEnvio || "Sin ciudad")} — ${escaparHTML(pedido.direccionEnvio || "Sin dirección")}
+                </div>
+            </div>
+            <div class="col-4 col-md-2">
+                <span class="etiqueta-movil">Subtotal</span>
+                <div>$ ${formatearMoneda(pedido.subtotal)}</div>
+            </div>
+            <div class="col-4 col-md-2">
+                <span class="etiqueta-movil">Costo envío</span>
+                <div>$ ${formatearMoneda(pedido.costoEnvio)}</div>
+            </div>
+            <div class="col-4 col-md-2">
+                <span class="etiqueta-movil">Total</span>
+                <div class="fw-bold text-success">$ ${formatearMoneda(pedido.totalPedido)}</div>
+            </div>
+        </div>
+
+        <div class="mt-2">
+            <span class="etiqueta-movil">Productos</span>
+            ${filasDetalle
+                ? `<ul class="list-unstyled mb-0 d-flex flex-column gap-1">${filasDetalle}</ul>`
+                : `<p class="text-muted small mb-0">Este pedido no tiene productos registrados.</p>`}
+        </div>
+    `;
+    return item;
 }
 
 // Los botones de la tabla usan onclick, por eso se exponen en window.
