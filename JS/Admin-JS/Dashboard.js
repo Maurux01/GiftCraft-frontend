@@ -1,7 +1,7 @@
 import {
     listarProductos,
-    crearProducto,
-    actualizarProducto,
+    crearProducto as crearProductoApi,
+    actualizarProducto as actualizarProductoApi,
     eliminarProducto as eliminarProductoApi
 } from '../Conexion/productos.js';
 import { ErrorApi } from '../Conexion/api.js';

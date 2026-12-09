@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 rol,
                 rolApi: String(perfil?.rol || datosToken.rol || 'CLIENTE').toUpperCase(),
                 loginAt: new Date().toISOString()
-            };
+        };
 
             guardarSesion(sesionActiva);
             formLogin.reset();
