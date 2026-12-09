@@ -57,7 +57,7 @@
             </button>
 
             <!-- Botón para mostrar la lista de productos -->
-            <button type="button" class="btn btn-marron-minecraft" id="btnVerProductos"
+            <button type="button" class="btn btn-productos-minecraft" id="btnVerProductos"
                 aria-expanded="false" aria-controls="seccionProductos">
                 <i class="bi bi-box-seam me-1"></i> Ver productos
             </button>
@@ -76,13 +76,17 @@
                     <i class="bi bi-receipt me-1"></i> Pedidos registrados
                 </h2>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="badge bg-secondary-subtle text-secondary border rounded-pill" id="contadorPedidos">0 pedidos</span>
+                    <span class="badge badge-contador-pedidos rounded-pill" id="contadorPedidos">0 pedidos</span>
                     <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="btnPapelera"
                         aria-pressed="false" aria-controls="listaPedidosContainer">
                         <i class="bi bi-trash3 me-1"></i> Papelera <span id="contadorPapelera">(0)</span>
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill d-none" id="btnVaciarPapelera">
-                        <i class="bi bi-x-circle me-1"></i> Vaciar papelera
+                        <i class="bi bi-trash me-1"></i> Vaciar papelera
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-dark rounded-pill d-none" id="btnCerrarPapelera"
+                        title="Salir de la papelera" aria-label="Salir de la papelera">
+                        <i class="bi bi-x-lg"></i>
                     </button>
                 </div>
             </div>

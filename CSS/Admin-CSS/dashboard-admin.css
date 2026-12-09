@@ -92,18 +92,18 @@ body {
   color: #fff !important;
 }
 
-/* Botón marrón para la lista de productos (solo dashboard) */
-.contenido-principal .btn-marron-minecraft {
-  background-color: var(--MarronTierra) !important;
+/* Botón morado para la lista de productos (solo dashboard) */
+.contenido-principal .btn-productos-minecraft {
+  background-color: var(--MoradoCreativo) !important;
   color: #fff;
   font-family: var(--font-pixel-title);
-  border: 2px solid #5a3e2b !important;
-  box-shadow: 0 5px 0 #3d291c !important;
+  border: 2px solid #6d38d3 !important;
+  box-shadow: 0 5px 0 #5b21b6 !important;
   font-size: 1.1rem;
 }
 
-.contenido-principal .btn-marron-minecraft:hover {
-  background-color: #77584a !important;
+.contenido-principal .btn-productos-minecraft:hover {
+  background-color: #7c3aed !important;
   color: #fff;
 }
 
@@ -139,6 +139,25 @@ body {
 .fila-pedido:last-child {
   border-bottom: 0;
   padding-bottom: 0.25rem;
+}
+
+/* Contenido de pedidos con el mismo marrón claro de la tarjeta */
+.contenido-principal .detalle-pedido {
+  background-color: #d3c1b1;
+  background-color: color-mix(in srgb, var(--MarronTierra) 38%, var(--CremaCrafteo));
+  border-color: #bfa88f !important;
+}
+
+.contenido-principal .badge-tamanio-pedido {
+  background-color: #e2d3c5;
+  background-color: color-mix(in srgb, var(--MarronTierra) 22%, var(--CremaCrafteo));
+  border-color: #bfa88f !important;
+}
+
+.contenido-principal .badge-contador-pedidos {
+  background-color: #c4ae9c;
+  color: #4a382c;
+  border: 1px solid #b29a86 !important;
 }
 
 .badge-sobre {

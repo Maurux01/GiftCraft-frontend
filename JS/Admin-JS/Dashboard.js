@@ -100,6 +100,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnVaciarPapelera = document.getElementById("btnVaciarPapelera");
     if (btnVaciarPapelera) btnVaciarPapelera.addEventListener("click", vaciarPapelera);
 
+    const btnCerrarPapelera = document.getElementById("btnCerrarPapelera");
+    if (btnCerrarPapelera) btnCerrarPapelera.addEventListener("click", salirPapelera);
+
     const listaPedidos = document.getElementById("listaPedidosContainer");
     if (listaPedidos) listaPedidos.addEventListener("click", manejarAccionPedido);
 
@@ -635,6 +638,7 @@ function renderizarPedidos() {
     const btnPapelera = document.getElementById("btnPapelera");
     const contadorPapelera = document.getElementById("contadorPapelera");
     const btnVaciar = document.getElementById("btnVaciarPapelera");
+    const btnCerrar = document.getElementById("btnCerrarPapelera");
     if (!contenedor) return;
 
     const eliminados = leerIdsEliminados();
@@ -661,6 +665,9 @@ function renderizarPedidos() {
     if (btnVaciar) {
         btnVaciar.classList.toggle("d-none", !mostrandoPapelera || enPapelera.length === 0);
     }
+    if (btnCerrar) {
+        btnCerrar.classList.toggle("d-none", !mostrandoPapelera);
+    }
 
     const lista = mostrandoPapelera ? enPapelera : activos;
     if (lista.length === 0) {
@@ -683,6 +690,12 @@ function renderizarPedidos() {
 // Muestra u oculta la papelera local (no borra nada del backend)
 function alternarPapelera() {
     mostrandoPapelera = !mostrandoPapelera;
+    renderizarPedidos();
+}
+
+// Vuelve de la papelera a la lista de pedidos activos
+function salirPapelera() {
+    mostrandoPapelera = false;
     renderizarPedidos();
 }
 
@@ -757,11 +770,11 @@ function crearFilaPedido(pedido, productos, enPapelera = false) {
             : "";
 
         const tamanio = detalle.tamanio
-            ? `<span class="badge bg-light text-dark border rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 22px; height: 22px; font-size: 0.7rem;">${escaparHTML(detalle.tamanio)}</span>`
+            ? `<span class="badge badge-tamanio-pedido text-dark border rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 22px; height: 22px; font-size: 0.7rem;">${escaparHTML(detalle.tamanio)}</span>`
             : "";
 
         return `
-            <li class="d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white border rounded-3 px-2 py-1">
+            <li class="detalle-pedido d-flex flex-wrap align-items-center justify-content-between gap-2 border rounded-3 px-2 py-1">
                 <span class="fw-semibold text-dark text-break">
                     ${escaparHTML(nombre)} <span class="text-muted fw-normal">x${cantidad}</span>
                 </span>
