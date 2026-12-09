@@ -122,10 +122,8 @@ function renderizarUsuarioHeader(contenedor = document) {
 
     const sesion = obtenerSesionActiva();
     const esAdmin = sesion && String(sesion.rol).toLowerCase() === "admin";
-    const enlaceProductos = contenedor.querySelector('a[href*="productos.html"]');
     const enlaceCarrito = contenedor.querySelector(".gc-cart");
     const carritoOffcanvas = contenedor.querySelector("#offcanvasCart");
-    enlaceProductos?.classList.toggle("d-none", Boolean(esAdmin));
     enlaceCarrito?.classList.toggle("d-none", Boolean(esAdmin));
     carritoOffcanvas?.classList.toggle("d-none", Boolean(esAdmin));
 
