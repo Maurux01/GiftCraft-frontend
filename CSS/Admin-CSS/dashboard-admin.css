@@ -255,6 +255,17 @@ body {
   border-radius: 12px;
 }
 
+/* Listados desplegables (Ver productos / Ver pedidos):
+   fondo marrón claro de la paleta + borde marrón para que no se
+   pierdan con el fondo crema del body */
+.contenido-principal #seccionProductos.card-crema,
+.contenido-principal #seccionPedidos.card-crema {
+  background-color: #d3c1b1; /* respaldo si el navegador no soporta color-mix */
+  background-color: color-mix(in srgb, var(--MarronTierra) 38%, var(--CremaCrafteo));
+  border: 3px solid var(--MarronTierra) !important;
+  box-shadow: 0 6px 0 #c4ae9c, 0 10px 22px rgba(61, 41, 28, 0.12) !important;
+}
+
 /* ===================== MODAL (colores del css) ===================== */
 .contenido-principal .modal-content {
   background-color: var(--CremaCrafteo);
