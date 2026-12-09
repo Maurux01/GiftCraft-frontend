@@ -9,9 +9,71 @@ import { ErrorApi } from '../Conexion/api.js';
 import { leerToken } from '../Conexion/sesion.js';
 
 const CLAVE_PRODUCTOS = "productosGiftcraft";
+const CLAVE_PEDIDOS_ELIMINADOS = "pedidosEliminadosGiftcraft";
+const CLAVE_PEDIDOS_OCULTOS = "pedidosOcultosGiftcraft";
+const CLAVE_PEDIDOS_FECHAS = "pedidosFechasGiftcraft";
 const COLORES_POR_DEFECTO = ["#ff0000", "#00ff00", "#0000ff"];
 const REGEX_HEX = /^#[0-9a-f]{6}$/i;
 const TAMANIO_MAX_IMAGEN = 5 * 1024 * 1024; // 5 MB
+
+// Estado de la lista de pedidos (se llena desde GET /api/pedidos)
+let pedidosCache = [];
+let mostrandoPapelera = false;
+
+// localStorage para gestionar pedidos solo en el navegador (no toca backend/BD)
+function leerListaLocal(clave) {
+    try {
+        const valor = JSON.parse(localStorage.getItem(clave));
+        return Array.isArray(valor) ? valor.map(String) : [];
+    } catch {
+        return [];
+    }
+}
+
+function guardarListaLocal(clave, ids) {
+    localStorage.setItem(clave, JSON.stringify(Array.from(new Set(ids.map(String)))));
+}
+
+function leerIdsEliminados() {
+    return leerListaLocal(CLAVE_PEDIDOS_ELIMINADOS);
+}
+
+function leerIdsOcultos() {
+    return leerListaLocal(CLAVE_PEDIDOS_OCULTOS);
+}
+
+function leerFechasPedidos() {
+    try {
+        const valor = JSON.parse(localStorage.getItem(CLAVE_PEDIDOS_FECHAS));
+        return valor && typeof valor === "object" ? valor : {};
+    } catch {
+        return {};
+    }
+}
+
+function guardarFechasPedidos(fechas) {
+    localStorage.setItem(CLAVE_PEDIDOS_FECHAS, JSON.stringify(fechas));
+}
+
+// Guarda la fecha la primera vez que el dashboard ve un pedido
+function obtenerFechaPedido(pedido) {
+    const fechas = leerFechasPedidos();
+    const clave = String(pedido.id);
+    if (!fechas[clave]) {
+        fechas[clave] = new Date().toISOString();
+        guardarFechasPedidos(fechas);
+    }
+    return fechas[clave];
+}
+
+function formatearFecha(iso) {
+    const fecha = new Date(iso);
+    if (Number.isNaN(fecha.getTime())) return "";
+    return fecha.toLocaleString("es-CO", {
+        day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+    });
+}
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -31,6 +93,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const btnVerPedidos = document.getElementById("btnVerPedidos");
     if (btnVerPedidos) btnVerPedidos.addEventListener("click", alternarPedidos);
+
+    const btnPapelera = document.getElementById("btnPapelera");
+    if (btnPapelera) btnPapelera.addEventListener("click", alternarPapelera);
+
+    const btnVaciarPapelera = document.getElementById("btnVaciarPapelera");
+    if (btnVaciarPapelera) btnVaciarPapelera.addEventListener("click", vaciarPapelera);
+
+    const listaPedidos = document.getElementById("listaPedidosContainer");
+    if (listaPedidos) listaPedidos.addEventListener("click", manejarAccionPedido);
 
     // Selector de color: abre directamente en formato HEX
     if (window.Coloris) {
@@ -522,12 +593,13 @@ async function alternarPedidos() {
     if (boton) boton.setAttribute("aria-expanded", String(seMostrara));
 
     if (seMostrara) {
+        mostrandoPapelera = false;
         await cargarPedidos();
         seccion.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 }
 
-// GET /api/pedidos (requiere token de administrador)
+// GET /api/pedidos
 async function cargarPedidos() {
     const contenedor = document.getElementById("listaPedidosContainer");
     const contador = document.getElementById("contadorPedidos");
@@ -536,10 +608,9 @@ async function cargarPedidos() {
     contenedor.innerHTML = `<p class="text-center text-muted py-3 m-0">Cargando pedidos...</p>`;
     if (contador) contador.textContent = "Cargando...";
 
-    let pedidos = [];
     try {
         const respuesta = await listarPedidos();
-        pedidos = Array.isArray(respuesta) ? respuesta : [];
+        pedidosCache = Array.isArray(respuesta) ? respuesta : [];
     } catch (error) {
         console.error("No se pudieron cargar los pedidos desde la API:", error);
         if (contador) contador.textContent = "Error";
@@ -554,24 +625,124 @@ async function cargarPedidos() {
         return;
     }
 
+    renderizarPedidos();
+}
+
+// Pinta la lista según el modo activo (pedidos o papelera local)
+function renderizarPedidos() {
+    const contenedor = document.getElementById("listaPedidosContainer");
+    const contador = document.getElementById("contadorPedidos");
+    const btnPapelera = document.getElementById("btnPapelera");
+    const contadorPapelera = document.getElementById("contadorPapelera");
+    const btnVaciar = document.getElementById("btnVaciarPapelera");
+    if (!contenedor) return;
+
+    const eliminados = leerIdsEliminados();
+    const ocultos = leerIdsOcultos();
+    const enPapelera = pedidosCache.filter(p => eliminados.includes(String(p.id)));
+    const activos = pedidosCache.filter(p => {
+        const id = String(p.id);
+        return !eliminados.includes(id) && !ocultos.includes(id);
+    });
+
+    // Cada pedido recibe una fecha local la primera vez que se ve
+    pedidosCache.forEach(obtenerFechaPedido);
+
     if (contador) {
-        contador.textContent = `${pedidos.length} ${pedidos.length === 1 ? "pedido" : "pedidos"}`;
+        contador.textContent = mostrandoPapelera
+            ? `${enPapelera.length} en papelera`
+            : `${activos.length} ${activos.length === 1 ? "pedido" : "pedidos"}`;
+    }
+    if (contadorPapelera) contadorPapelera.textContent = `(${enPapelera.length})`;
+    if (btnPapelera) {
+        btnPapelera.classList.toggle("active", mostrandoPapelera);
+        btnPapelera.setAttribute("aria-pressed", String(mostrandoPapelera));
+    }
+    if (btnVaciar) {
+        btnVaciar.classList.toggle("d-none", !mostrandoPapelera || enPapelera.length === 0);
     }
 
-    if (pedidos.length === 0) {
-        contenedor.innerHTML = `<p class="text-center text-muted py-3 m-0">No hay pedidos registrados todavía.</p>`;
+    const lista = mostrandoPapelera ? enPapelera : activos;
+    if (lista.length === 0) {
+        const mensajeVacio = mostrandoPapelera
+            ? "La papelera está vacía."
+            : (enPapelera.length > 0
+                ? "No hay pedidos activos. Revisa la papelera local."
+                : "No hay pedidos registrados todavía.");
+        contenedor.innerHTML = `<p class="text-center text-muted py-3 m-0">${mensajeVacio}</p>`;
         return;
     }
 
     const productos = leerProductosCache();
     contenedor.innerHTML = "";
-    pedidos.forEach(pedido => {
-        contenedor.appendChild(crearFilaPedido(pedido, productos));
+    lista.forEach(pedido => {
+        contenedor.appendChild(crearFilaPedido(pedido, productos, mostrandoPapelera));
     });
 }
 
-function crearFilaPedido(pedido, productos) {
+// Muestra u oculta la papelera local (no borra nada del backend)
+function alternarPapelera() {
+    mostrandoPapelera = !mostrandoPapelera;
+    renderizarPedidos();
+}
+
+function manejarAccionPedido(evento) {
+    const boton = evento.target.closest("[data-accion-pedido]");
+    if (!boton) return;
+    const id = boton.dataset.pedidoId;
+    if (!id) return;
+
+    if (boton.dataset.accionPedido === "eliminar") {
+        moverPedidoAPapelera(id);
+    } else if (boton.dataset.accionPedido === "restaurar") {
+        restaurarPedido(id);
+    }
+}
+
+function moverPedidoAPapelera(id) {
+    const eliminados = leerIdsEliminados();
+    if (!eliminados.includes(String(id))) {
+        eliminados.push(String(id));
+        guardarListaLocal(CLAVE_PEDIDOS_ELIMINADOS, eliminados);
+    }
+    renderizarPedidos();
+}
+
+function restaurarPedido(id) {
+    const restantes = leerIdsEliminados().filter(valor => valor !== String(id));
+    guardarListaLocal(CLAVE_PEDIDOS_ELIMINADOS, restantes);
+    renderizarPedidos();
+}
+
+function vaciarPapelera() {
+    const eliminados = leerIdsEliminados();
+    if (eliminados.length === 0) return;
+
+    const confirmar = window.confirm(
+        "¿Vaciar la papelera local? Los pedidos se ocultarán de este navegador para siempre. No se borran del servidor."
+    );
+    if (!confirmar) return;
+
+    guardarListaLocal(CLAVE_PEDIDOS_OCULTOS, leerIdsOcultos().concat(eliminados));
+    guardarListaLocal(CLAVE_PEDIDOS_ELIMINADOS, []);
+    renderizarPedidos();
+}
+
+function crearFilaPedido(pedido, productos, enPapelera = false) {
     const detalles = Array.isArray(pedido.detalles) ? pedido.detalles : [];
+    const fecha = formatearFecha(obtenerFechaPedido(pedido));
+
+    const botonAccion = enPapelera
+        ? `<button type="button" class="btn btn-sm btn-outline-success rounded-pill"
+                data-accion-pedido="restaurar" data-pedido-id="${escaparHTML(pedido.id)}">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar
+           </button>`
+        : `<button type="button" class="btn btn-sm btn-outline-danger rounded-pill"
+                data-accion-pedido="eliminar" data-pedido-id="${escaparHTML(pedido.id)}"
+                title="Mover a la papelera local"
+                aria-label="Mover el pedido #${escaparHTML(pedido.id)} a la papelera local">
+                <i class="bi bi-trash3"></i>
+           </button>`;
 
     const filasDetalle = detalles.map(detalle => {
         const producto = productos.find(p => String(p.id) === String(detalle.productoId));
@@ -613,8 +784,12 @@ function crearFilaPedido(pedido, productos) {
                     Pedido #${escaparHTML(pedido.id)}
                 </span>
                 <span class="text-muted small"><i class="bi bi-person me-1"></i>Usuario #${escaparHTML(pedido.usuarioId)}</span>
+                <span class="text-muted small"><i class="bi bi-calendar-event me-1"></i>${escaparHTML(fecha)}</span>
             </div>
-            <div class="fw-bold text-success text-nowrap">Total: $ ${formatearMoneda(pedido.totalPedido)}</div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="fw-bold text-success text-nowrap">Total: $ ${formatearMoneda(pedido.totalPedido)}</div>
+                ${botonAccion}
+            </div>
         </div>
 
         <div class="row g-2 small">

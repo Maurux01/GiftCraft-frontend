@@ -80,6 +80,7 @@ body {
 /* Botón Verde Enviar (solo dashboard) */
 .contenido-principal .btn-verde-minecraft {
   background-color: #83a854 !important;
+  color: #fff !important;
   font-family: var(--font-pixel-title);
   border: 2px solid #5c7b37 !important;
   box-shadow: 0 5px 0 #425b25 !important;
@@ -88,6 +89,7 @@ body {
 
 .contenido-principal .btn-verde-minecraft:hover {
   background-color: #729645 !important;
+  color: #fff !important;
 }
 
 /* Botón marrón para la lista de productos (solo dashboard) */
@@ -105,23 +107,27 @@ body {
   color: #fff;
 }
 
-/* Botón morado para la lista de pedidos (solo dashboard) */
+/* Botón cian para la lista de pedidos (solo dashboard) */
 .contenido-principal .btn-morado-minecraft {
-  background-color: var(--MoradoCreativo) !important;
+  background-color: #06b6d4 !important;
   color: #fff;
   font-family: var(--font-pixel-title);
-  border: 2px solid #6d38d3 !important;
-  box-shadow: 0 5px 0 #5b21b6 !important;
+  border: 2px solid #0891b2 !important;
+  box-shadow: 0 5px 0 #0e7490 !important;
   font-size: 1.1rem;
 }
 
 .contenido-principal .btn-morado-minecraft:hover {
-  background-color: #7c3aed !important;
+  background-color: #0891b2 !important;
   color: #fff;
 }
 
 .text-marron {
   color: var(--MarronTierra);
+}
+
+.text-pedidos-vivo {
+  color: #0891b2;
 }
 
 /* Lista de pedidos traída de GET /api/pedidos */

@@ -71,11 +71,20 @@
 
         <!-- Lista de pedidos (se carga desde GET /api/pedidos) -->
         <div class="card card-crema border-0 rounded-4 shadow-sm p-3 mb-3 d-none" id="seccionPedidos">
-            <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-1">
-                <h2 class="h6 m-0 fw-bold text-marron">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-2 mb-1">
+                <h2 class="h6 m-0 fw-bold text-pedidos-vivo">
                     <i class="bi bi-receipt me-1"></i> Pedidos registrados
                 </h2>
-                <span class="badge bg-secondary-subtle text-secondary border rounded-pill" id="contadorPedidos">0 pedidos</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge bg-secondary-subtle text-secondary border rounded-pill" id="contadorPedidos">0 pedidos</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" id="btnPapelera"
+                        aria-pressed="false" aria-controls="listaPedidosContainer">
+                        <i class="bi bi-trash3 me-1"></i> Papelera <span id="contadorPapelera">(0)</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill d-none" id="btnVaciarPapelera">
+                        <i class="bi bi-x-circle me-1"></i> Vaciar papelera
+                    </button>
+                </div>
             </div>
 
             <div id="listaPedidosContainer">
