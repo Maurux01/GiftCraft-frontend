@@ -56,6 +56,12 @@
                 + Agregar nuevo producto
             </button>
 
+            <!-- Botón para mostrar la lista de productos -->
+            <button type="button" class="btn btn-marron-minecraft" id="btnVerProductos"
+                aria-expanded="false" aria-controls="seccionProductos">
+                <i class="bi bi-box-seam me-1"></i> Ver productos
+            </button>
+
             <!-- Botón para mostrar la lista de pedidos -->
             <button type="button" class="btn btn-morado-minecraft" id="btnVerPedidos"
                 aria-expanded="false" aria-controls="seccionPedidos">
@@ -77,7 +83,7 @@
             </div>
         </div>
 
-        <div class="card card-crema border-0 rounded-4 shadow-sm p-3 mb-3">
+        <div class="card card-crema border-0 rounded-4 shadow-sm p-3 mb-3 d-none" id="seccionProductos">
             <!-- Encabezados de la lista -->
             <div class="align-items-center text-muted fw-bold pb-2 border-bottom d-none d-lg-grid encabezado-tabla">
                 <div class="text-nowrap"><i class="bi bi-image me-1"></i> Imagen</div>

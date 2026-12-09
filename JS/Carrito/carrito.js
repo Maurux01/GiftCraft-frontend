@@ -1,3 +1,5 @@
+import { crearPedido } from '../Conexion/pedidos.js';
+
 document.addEventListener("DOMContentLoaded", () => {
     const sesion = typeof obtenerSesionActiva === "function" ? obtenerSesionActiva() : null;
     if (sesion && sesion.rol === "admin") {
@@ -359,13 +361,112 @@ function validarFormularioPago() {
     return { valido: true };
 }
 
-function generarNumeroCompra() {
-    const clave = 'contadorComprasGiftcraft';
-    const numeroActual = Number(localStorage.getItem(clave)) || 0;
-    const siguiente = numeroActual + 1;
+function normalizarColorHex(color) {
+    const valor = String(color ?? '').trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(valor)) return valor;
+    const corto = valor.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/);
+    if (corto) return `#${corto[1]}${corto[1]}${corto[2]}${corto[2]}${corto[3]}${corto[3]}`;
+    return null;
+}
 
-    localStorage.setItem(clave, String(siguiente));
-    return `GC-${siguiente}`;
+function normalizarTamanio(tamanio) {
+    const valor = String(tamanio ?? '').trim().toUpperCase();
+    return ['S', 'M', 'L'].includes(valor) ? valor : null;
+}
+
+// Convierte el carrito local al formato que espera POST /api/pedidos.
+// El backend valida la variante y calcula los precios por su cuenta.
+function construirDetallesPedido(carrito) {
+    const porVariante = new Map();
+
+    carrito.forEach(producto => {
+        const productoId = Number(producto.id);
+        const cantidad = Math.max(0, Number(producto.cantidad) || 0);
+        const nombre = producto.nombre || 'Producto sin nombre';
+
+        if (!Number.isInteger(productoId) || productoId <= 0) {
+            throw new Error(`"${nombre}" no tiene un identificador válido.`);
+        }
+        if (cantidad <= 0) return;
+
+        const color = normalizarColorHex(producto.colorElegido);
+        if (!color) {
+            throw new Error(`Selecciona un color válido para "${nombre}".`);
+        }
+
+        const tamanio = normalizarTamanio(producto.tamanoElegido);
+        if (!tamanio) {
+            throw new Error(`Selecciona una talla S, M o L para "${nombre}".`);
+        }
+
+        const clave = `${productoId}|${color}|${tamanio}`;
+        if (porVariante.has(clave)) {
+            porVariante.get(clave).cantidad += cantidad;
+        } else {
+            porVariante.set(clave, { productoId, cantidad, color, tamanio });
+        }
+    });
+
+    const detalles = Array.from(porVariante.values());
+    if (detalles.length === 0) {
+        throw new Error('Agrega al menos un producto con cantidad mayor a cero.');
+    }
+    return detalles;
+}
+
+// Limpia el carrito, el offcanvas y la pasarela tras registrar el pedido
+function limpiarDespuesDeCompra(formulario) {
+    localStorage.removeItem('carritoGiftcraft');
+
+    formulario.reset();
+    formulario.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+
+    document.querySelectorAll('.payment-option').forEach(opcion => opcion.classList.remove('active'));
+    const metodoPorDefecto = document.getElementById('pagoTarjeta')
+        || document.querySelector('input[name="metodoPago"]');
+    if (metodoPorDefecto) {
+        metodoPorDefecto.checked = true;
+        metodoPorDefecto.closest('.payment-option')?.classList.add('active');
+    }
+    actualizarCamposTarjeta(metodoPorDefecto);
+
+    renderizarCarrito();
+    if (typeof renderizarOffcanvas === 'function') renderizarOffcanvas();
+    if (typeof actualizarContadorCarrito === 'function') actualizarContadorCarrito();
+
+    window.dispatchEvent(new Event('carritoActualizado'));
+
+    const offcanvas = document.getElementById('offcanvasCart');
+    if (offcanvas && typeof bootstrap !== 'undefined') {
+        bootstrap.Offcanvas.getOrCreateInstance(offcanvas).hide();
+    }
+}
+
+function mostrarErrorPedido(error) {
+    const mensaje = error && error.message
+        ? error.message
+        : 'Ocurrió un error inesperado al registrar el pedido.';
+
+    if (error && error.status === 401) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Inicia sesión',
+            text: 'Tu sesión venció o no has iniciado sesión. Vuelve a ingresar para completar el pedido.',
+            confirmButtonText: 'Ir a iniciar sesión',
+            confirmButtonColor: '#8B5CF6'
+        }).then(() => {
+            window.location.href = 'Login/Login.html';
+        });
+        return;
+    }
+
+    Swal.fire({
+        icon: 'error',
+        title: 'No se pudo registrar el pedido',
+        text: mensaje,
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#8B5CF6'
+    });
 }
 
 function inicializarFormularioPago() {
@@ -376,7 +477,7 @@ function inicializarFormularioPago() {
     const formulario = document.getElementById('formPago');
     if (!formulario) return;
 
-    formulario.addEventListener('submit', (event) => {
+    formulario.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         const resultado = validarFormularioPago();
@@ -392,13 +493,86 @@ function inicializarFormularioPago() {
             return;
         }
 
-        const numeroCompra = generarNumeroCompra();
-        Swal.fire({
-            icon: 'success',
-            title: '¡Compra confirmada!',
-            html: `Tu compra se registró con el número <strong>${numeroCompra}</strong>. Guarda este número para hacer seguimiento; el detalle será enviado al correo vinculado a tu cuenta.`,
-            confirmButtonText: 'Entendido',
-            confirmButtonColor: '#8B5CF6'
-        });
+        const carrito = obtenerCarrito();
+        if (carrito.length === 0) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Carrito vacío',
+                text: 'Agrega al menos un producto antes de pagar.',
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#8B5CF6'
+            });
+            return;
+        }
+
+        const sesion = typeof obtenerSesionActiva === 'function' ? obtenerSesionActiva() : null;
+        const token = localStorage.getItem('giftcraft.token');
+        if (!sesion || !token) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Inicia sesión',
+                text: 'Debes iniciar sesión para registrar tu pedido.',
+                confirmButtonText: 'Ir a iniciar sesión',
+                confirmButtonColor: '#8B5CF6'
+            }).then(() => {
+                window.location.href = 'Login/Login.html';
+            });
+            return;
+        }
+
+        let detalles;
+        try {
+            detalles = construirDetallesPedido(carrito);
+        } catch (error) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Revisa tu carrito',
+                text: error.message,
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#8B5CF6'
+            });
+            return;
+        }
+
+        const botonPagar = document.getElementById('btn-pagar');
+        const contenidoOriginal = botonPagar ? botonPagar.innerHTML : '';
+        if (botonPagar) {
+            botonPagar.disabled = true;
+            botonPagar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Procesando...';
+        }
+
+        try {
+            const pedido = await crearPedido({
+                ciudadEnvio: document.getElementById('ciudadEnvio').value.trim(),
+                direccionEnvio: document.getElementById('direccionEnvio').value.trim(),
+                detalles
+            });
+
+            limpiarDespuesDeCompra(formulario);
+
+            const numeroPedido = pedido && pedido.id != null ? `#${pedido.id}` : '';
+            const total = Number(pedido && pedido.totalPedido) || 0;
+
+            Swal.fire({
+                icon: 'success',
+                title: '¡Compra registrada!',
+                html: `Tu pedido <strong>${numeroPedido}</strong> fue guardado correctamente.<br>
+                       Total pagado: <strong>$${total.toLocaleString('es-CO')}</strong>`,
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#8B5CF6'
+            });
+        } catch (error) {
+            mostrarErrorPedido(error);
+        } finally {
+            if (botonPagar) {
+                botonPagar.disabled = false;
+                botonPagar.innerHTML = contenidoOriginal;
+            }
+        }
     });
 }
+
+// Con el script como módulo, estas funciones se exponen para los onclick
+// generados en la tabla y para los listeners de components.js.
+window.renderizarCarrito = renderizarCarrito;
+window.eliminarProducto = eliminarProducto;

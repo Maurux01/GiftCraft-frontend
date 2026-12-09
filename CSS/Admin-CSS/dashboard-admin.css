@@ -90,6 +90,21 @@ body {
   background-color: #729645 !important;
 }
 
+/* Botón marrón para la lista de productos (solo dashboard) */
+.contenido-principal .btn-marron-minecraft {
+  background-color: var(--MarronTierra) !important;
+  color: #fff;
+  font-family: var(--font-pixel-title);
+  border: 2px solid #5a3e2b !important;
+  box-shadow: 0 5px 0 #3d291c !important;
+  font-size: 1.1rem;
+}
+
+.contenido-principal .btn-marron-minecraft:hover {
+  background-color: #77584a !important;
+  color: #fff;
+}
+
 /* Botón morado para la lista de pedidos (solo dashboard) */
 .contenido-principal .btn-morado-minecraft {
   background-color: var(--MoradoCreativo) !important;

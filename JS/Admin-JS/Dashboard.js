@@ -26,6 +26,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const formProducto = document.getElementById("formProducto");
     const modalElement = document.getElementById("modalAgregarProducto");
 
+    const btnVerProductos = document.getElementById("btnVerProductos");
+    if (btnVerProductos) btnVerProductos.addEventListener("click", alternarProductos);
+
     const btnVerPedidos = document.getElementById("btnVerPedidos");
     if (btnVerPedidos) btnVerPedidos.addEventListener("click", alternarPedidos);
 
@@ -483,6 +486,23 @@ async function eliminarProducto(id) {
         await cargarProductos();
     } catch (error) {
         mostrarErrorProducto(error);
+    }
+}
+
+// ---------- Productos (toggle de la lista) ----------
+// Muestra u oculta la tabla de productos y la refresca al abrirla
+async function alternarProductos() {
+    const seccion = document.getElementById("seccionProductos");
+    const boton = document.getElementById("btnVerProductos");
+    if (!seccion) return;
+
+    const seMostrara = seccion.classList.contains("d-none");
+    seccion.classList.toggle("d-none", !seMostrara);
+    if (boton) boton.setAttribute("aria-expanded", String(seMostrara));
+
+    if (seMostrara) {
+        await cargarProductos();
+        seccion.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 }
 
