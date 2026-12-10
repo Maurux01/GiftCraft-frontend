@@ -559,6 +559,55 @@ body {
   line-height: 1;
 }
 
+/* Fotos exactas por color: una fila por color del producto */
+.contenido-principal .modal-body .imagen-color-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #e6d9c5;
+  border-radius: 10px;
+  background-color: #fffaf2;
+}
+
+.contenido-principal .modal-body .imagen-color-muestra {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 2px solid #5a3e2b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.contenido-principal .modal-body .imagen-color-codigo {
+  min-width: 4.9rem;
+  font-family: "Courier New", monospace;
+  font-size: 0.82rem;
+  color: #6c5a4a;
+  text-transform: lowercase;
+}
+
+.contenido-principal .modal-body .imagen-color-preview {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e6d9c5;
+  background-color: #fff;
+}
+
+.contenido-principal .modal-body .imagen-color-item .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .contenido-principal .modal-body .imagen-color-codigo {
+    min-width: 0;
+  }
+}
+
 .clr-picker {
   z-index: 2000; /* por encima del modal de Bootstrap */
 }
