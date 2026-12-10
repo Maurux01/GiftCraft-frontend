@@ -89,17 +89,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.location.href = destino;
             };
 
-            if (typeof Swal !== "undefined") {
-                Swal.fire({
-                    icon: "success",
-                    title: "¡Inicio de sesión exitoso!",
-                    text: `Bienvenido, ${sesionActiva.name}.`,
-                    confirmButtonText: "Continuar"
-                }).then(redirigir);
-            } else {
-                window.alert(`¡Inicio de sesión exitoso! Bienvenido, ${sesionActiva.name}.`);
-                redirigir();
-            }
+            Swal.fire({
+                icon: "success",
+                title: "¡Inicio de sesión exitoso!",
+                text: `Bienvenido, ${sesionActiva.name}.`,
+                confirmButtonText: "Continuar"
+            }).then(redirigir);
         } catch (error) {
             if (error instanceof ErrorApi) {
                 if (error.status === 401) mostrarError("¡Correo o contraseña incorrectos!");

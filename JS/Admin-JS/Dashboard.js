@@ -249,7 +249,11 @@ document.addEventListener("DOMContentLoaded", () => {
             reiniciarFormulario();
             await cargarProductos();
 
-            alert(idEditando ? "¡Producto actualizado con éxito!" : "¡Producto guardado con éxito!");
+            Swal.fire({
+                icon: "success",
+                title: idEditando ? "¡Producto actualizado con éxito!" : "¡Producto guardado con éxito!",
+                confirmButtonText: "Aceptar"
+            });
         } catch (error) {
             mostrarErrorProducto(error);
         } finally {
@@ -403,7 +407,12 @@ function leerArchivoComoDataUrl(archivo) {
 function mostrarErrorProducto(error) {
     if (!(error instanceof ErrorApi)) {
         console.error(error);
-        alert("Ocurrió un error inesperado al guardar el producto.");
+        Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Ocurrió un error inesperado al guardar el producto.",
+            confirmButtonText: "Aceptar"
+        });
         return;
     }
 
@@ -424,12 +433,23 @@ function mostrarErrorProducto(error) {
     });
 
     if (error.status === 401) {
-        alert("Tu sesión venció o no tienes un token válido. Vuelve a iniciar sesión como administrador.");
-        window.location.replace("../Login/Login.html");
+        Swal.fire({
+            icon: "warning",
+            title: "Sesión vencida",
+            text: "Tu sesión venció o no tienes un token válido. Vuelve a iniciar sesión como administrador.",
+            confirmButtonText: "Aceptar"
+        }).then(() => {
+            window.location.replace("../Login/Login.html");
+        });
         return;
     }
 
-    alert(error.message || "No se pudo guardar el producto.");
+    Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: error.message || "No se pudo guardar el producto.",
+        confirmButtonText: "Aceptar"
+    });
 }
 
 // ---------- Tabla ----------
@@ -551,7 +571,16 @@ function prepararEdicion(id) {
 
 // Elimina un producto en la API
 async function eliminarProducto(id) {
-    if (!confirm("¿Estás seguro de que deseas eliminar este producto?")) return;
+    const resultado = await Swal.fire({
+        icon: "warning",
+        title: "Confirmar eliminación",
+        text: "¿Estás seguro de que deseas eliminar este producto?",
+        showCancelButton: true,
+        confirmButtonText: "Sí, eliminar",
+        cancelButtonText: "Cancelar",
+        reverseButtons: true
+    });
+    if (!resultado.isConfirmed) return;
 
     try {
         await eliminarProductoApi(id);
@@ -619,8 +648,14 @@ async function cargarPedidos() {
         if (contador) contador.textContent = "Error";
 
         if (error instanceof ErrorApi && error.status === 401) {
-            alert("Tu sesión venció o no tienes permisos de administrador. Vuelve a iniciar sesión.");
-            window.location.replace("../Login/Login.html");
+            Swal.fire({
+                icon: "warning",
+                title: "Sesión vencida",
+                text: "Tu sesión venció o no tienes permisos de administrador. Vuelve a iniciar sesión.",
+                confirmButtonText: "Aceptar"
+            }).then(() => {
+                window.location.replace("../Login/Login.html");
+            });
             return;
         }
 
@@ -727,14 +762,20 @@ function restaurarPedido(id) {
     renderizarPedidos();
 }
 
-function vaciarPapelera() {
+async function vaciarPapelera() {
     const eliminados = leerIdsEliminados();
     if (eliminados.length === 0) return;
 
-    const confirmar = window.confirm(
-        "¿Vaciar la papelera local? Los pedidos se ocultarán de este navegador para siempre. No se borran del servidor."
-    );
-    if (!confirmar) return;
+    const resultado = await Swal.fire({
+        icon: "warning",
+        title: "Vaciar papelera",
+        text: "¿Vaciar la papelera local? Los pedidos se ocultarán de este navegador para siempre. No se borran del servidor.",
+        showCancelButton: true,
+        confirmButtonText: "Sí, vaciar",
+        cancelButtonText: "Cancelar",
+        reverseButtons: true
+    });
+    if (!resultado.isConfirmed) return;
 
     guardarListaLocal(CLAVE_PEDIDOS_OCULTOS, leerIdsOcultos().concat(eliminados));
     guardarListaLocal(CLAVE_PEDIDOS_ELIMINADOS, []);
