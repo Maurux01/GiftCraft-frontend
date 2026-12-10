@@ -199,7 +199,7 @@
 
                                 <!-- Agregar imágenes -->
                                 <div class="col-12">
-                                    <label for="imagenesProducto" class="form-label">Agregar imágenes *</label>
+                                    <label for="imagenesProducto" class="form-label">Imagen principal *</label>
                                     <div class="border rounded p-4 text-center bg-light" id="zonaImagen">
                                         <input type="file" class="form-control d-none" id="imagenesProducto"
                                             accept="image/png, image/jpeg">
@@ -212,6 +212,24 @@
                                             style="width: 80px; height: 80px; object-fit: cover;">
                                     </div>
                                     <div class="text-danger small mt-1 d-none" id="errorImagen">La imagen es obligatoria (JPG o PNG, máx. 5 MB).</div>
+                                </div>
+
+                                <!-- Imágenes exactas por color (opcional) -->
+                                <div class="col-12">
+                                    <label class="form-label">
+                                        Imágenes exactas por color
+                                        <span class="text-muted fw-normal">(opcional)</span>
+                                    </label>
+                                    <p class="text-muted small mb-2">
+                                        Sube una foto real para cada color. Si un color no tiene foto, la tienda
+                                        coloreará la imagen principal automáticamente.
+                                    </p>
+                                    <div id="contenedorImagenesColor" class="d-flex flex-column gap-2">
+                                        <p class="text-muted small m-0">Agrega colores para asignar imágenes.</p>
+                                    </div>
+                                    <div class="text-danger small mt-1 d-none" id="errorImagenColor">
+                                        La imagen por color debe ser JPG o PNG de máximo 5 MB.
+                                    </div>
                                 </div>
 
                             </div>

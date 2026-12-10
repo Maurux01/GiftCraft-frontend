@@ -16,6 +16,10 @@ const COLORES_POR_DEFECTO = ["#ff0000", "#00ff00", "#0000ff"];
 const REGEX_HEX = /^#[0-9a-f]{6}$/i;
 const TAMANIO_MAX_IMAGEN = 5 * 1024 * 1024; // 5 MB
 
+// Imágenes exactas por color que se están editando en el formulario
+let imagenesPorColorForm = {};
+let contadorInputsImagenColor = 0;
+
 // Estado de la lista de pedidos (se llena desde GET /api/pedidos)
 let pedidosCache = [];
 let mostrandoPapelera = false;
@@ -121,6 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Botón + para agregar un color
     document.getElementById("btnAgregarColor").addEventListener("click", () => {
         agregarInputColor("#000000");
+        renderizarImagenesPorColor();
     });
 
     // Vista previa de la imagen seleccionada
@@ -215,6 +220,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!valido) return;
 
+        // Fotos reales por color: solo las que corresponden a colores actuales
+        const imagenesPorColor = {};
+        colores.forEach(color => {
+            const fotoColor = imagenesPorColorForm[color];
+            if (REGEX_HEX.test(color) && typeof fotoColor === "string" && fotoColor) {
+                imagenesPorColor[color] = fotoColor;
+            }
+        });
+
         // ---------- Guardar en la API ----------
         const botonGuardar = document.querySelector('button[form="formProducto"]');
         const textoOriginal = botonGuardar ? botonGuardar.textContent : '';
@@ -235,7 +249,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 precio,
                 colores,
                 tamanios,
-                imagen: imagenBase64
+                imagen: imagenBase64,
+                imagenesPorColor
             };
 
             const guardado = idEditando
@@ -287,6 +302,8 @@ function agregarInputColor(valor) {
     };
     input.addEventListener("input", actualizar);
     input.addEventListener("change", actualizar);
+    // Al cambiar el código HEX, actualiza la lista de imágenes por color
+    input.addEventListener("change", () => renderizarImagenesPorColor());
     // Evita borrar por accidente el valor oculto; el código HEX se edita en el selector Coloris
     input.addEventListener("keydown", (e) => {
         if (e.key !== "Tab") e.preventDefault();
@@ -298,7 +315,10 @@ function agregarInputColor(valor) {
     btnQuitar.title = "Eliminar color";
     btnQuitar.setAttribute("aria-label", "Eliminar color");
     btnQuitar.textContent = "−";
-    btnQuitar.addEventListener("click", () => item.remove());
+    btnQuitar.addEventListener("click", () => {
+        item.remove();
+        renderizarImagenesPorColor();
+    });
 
     item.append(input, btnQuitar);
     contenedor.insertBefore(item, btnAgregar);
@@ -316,6 +336,117 @@ function pintarMuestra(input) {
 function establecerColores(lista) {
     document.querySelectorAll("#contenedorColores .color-item").forEach(el => el.remove());
     lista.forEach(color => agregarInputColor(color));
+    renderizarImagenesPorColor();
+}
+
+// Códigos HEX válidos y únicos que hay ahora mismo en el formulario
+function coloresActualesForm() {
+    const vistos = new Set();
+    return Array.from(document.querySelectorAll("#contenedorColores .input-color"))
+        .map(input => input.value.trim().toLowerCase())
+        .filter(color => {
+            if (!REGEX_HEX.test(color) || vistos.has(color)) return false;
+            vistos.add(color);
+            return true;
+        });
+}
+
+// Pinta una fila por color para subir (o quitar) su foto real
+function renderizarImagenesPorColor() {
+    const contenedor = document.getElementById("contenedorImagenesColor");
+    if (!contenedor) return;
+
+    const colores = coloresActualesForm();
+
+    // Descarta imágenes de colores que ya no existen en el formulario
+    Object.keys(imagenesPorColorForm).forEach(color => {
+        if (!colores.includes(color)) delete imagenesPorColorForm[color];
+    });
+
+    contenedor.replaceChildren();
+
+    if (colores.length === 0) {
+        const aviso = document.createElement("p");
+        aviso.className = "text-muted small m-0";
+        aviso.textContent = "Agrega colores para asignar imágenes.";
+        contenedor.appendChild(aviso);
+        return;
+    }
+
+    colores.forEach(color => {
+        const idInput = `imagenColor${++contadorInputsImagenColor}`;
+        const fila = document.createElement("div");
+        fila.className = "imagen-color-item";
+        fila.dataset.color = color;
+
+        const muestra = document.createElement("span");
+        muestra.className = "imagen-color-muestra";
+        muestra.style.backgroundColor = color;
+
+        const codigo = document.createElement("span");
+        codigo.className = "imagen-color-codigo";
+        codigo.textContent = color;
+
+        const input = document.createElement("input");
+        input.type = "file";
+        input.id = idInput;
+        input.className = "d-none";
+        input.accept = "image/png, image/jpeg";
+
+        const etiqueta = document.createElement("label");
+        etiqueta.htmlFor = idInput;
+        etiqueta.className = "btn btn-sm btn-outline-secondary mb-0";
+        etiqueta.textContent = imagenesPorColorForm[color] ? "Cambiar foto" : "Subir foto";
+
+        const preview = document.createElement("img");
+        preview.className = "imagen-color-preview";
+        preview.alt = `Imagen para el color ${color}`;
+        if (imagenesPorColorForm[color]) preview.src = imagenesPorColorForm[color];
+        else preview.classList.add("d-none");
+
+        const btnQuitar = document.createElement("button");
+        btnQuitar.type = "button";
+        btnQuitar.className = "btn btn-sm btn-outline-danger mb-0";
+        btnQuitar.textContent = "Quitar";
+        if (!imagenesPorColorForm[color]) btnQuitar.classList.add("d-none");
+
+        input.addEventListener("change", async () => {
+            const archivo = input.files && input.files[0];
+            if (!archivo) return;
+
+            const error = document.getElementById("errorImagenColor");
+            if (!validarArchivoImagen(archivo)) {
+                input.value = "";
+                error?.classList.remove("d-none");
+                return;
+            }
+            error?.classList.add("d-none");
+
+            try {
+                const dataUrl = await leerArchivoComoDataUrl(archivo);
+                imagenesPorColorForm[color] = dataUrl;
+                preview.src = dataUrl;
+                preview.classList.remove("d-none");
+                etiqueta.textContent = "Cambiar foto";
+                btnQuitar.classList.remove("d-none");
+            } catch (errorLectura) {
+                console.error("No se pudo leer la imagen por color:", errorLectura);
+                error?.classList.remove("d-none");
+            }
+        });
+
+        btnQuitar.addEventListener("click", () => {
+            delete imagenesPorColorForm[color];
+            input.value = "";
+            preview.removeAttribute("src");
+            preview.classList.add("d-none");
+            btnQuitar.classList.add("d-none");
+            etiqueta.textContent = "Subir foto";
+        });
+
+        fila.append(muestra, codigo, input, preview, etiqueta, btnQuitar);
+        contenedor.appendChild(fila);
+    });
 }
 
 // ---------- Utilidades ----------
@@ -327,6 +458,7 @@ function validarArchivoImagen(archivo) {
 function reiniciarFormulario() {
     const form = document.getElementById("formProducto");
     form.reset();
+    imagenesPorColorForm = {};
     document.getElementById("productoId").value = "";
     form.querySelectorAll(".is-invalid").forEach(el => el.classList.remove("is-invalid"));
     ["errorTamanios", "errorColores", "errorImagen"].forEach(id =>
@@ -382,8 +514,22 @@ function normalizarProductoApi(producto) {
         precio: convertirPrecio(producto.precio),
         colores: Array.isArray(producto.colores) ? producto.colores.filter(Boolean) : [],
         tamanios: Array.isArray(producto.tamanios) ? producto.tamanios.filter(Boolean) : [],
-        imagen: producto.imagen || ""
+        imagen: producto.imagen || "",
+        imagenesPorColor: normalizarImagenesPorColor(producto.imagenesPorColor)
     };
+}
+
+// Deja solo entradas válidas { "#rrggbb": "data:image/..." }
+function normalizarImagenesPorColor(mapa) {
+    if (!mapa || typeof mapa !== "object" || Array.isArray(mapa)) return {};
+    const resultado = {};
+    Object.entries(mapa).forEach(([color, imagen]) => {
+        const hex = String(color || "").trim().toLowerCase();
+        if (REGEX_HEX.test(hex) && typeof imagen === "string" && imagen) {
+            resultado[hex] = imagen;
+        }
+    });
+    return resultado;
 }
 
 function actualizarCacheConProducto(producto, idEditando) {
@@ -556,6 +702,9 @@ function prepararEdicion(id) {
     document.getElementById("sizeS").checked = tamanios.includes("S");
     document.getElementById("sizeM").checked = tamanios.includes("M");
     document.getElementById("sizeL").checked = tamanios.includes("L");
+
+    // Recupera las fotos exactas por color que ya tenía el producto
+    imagenesPorColorForm = { ...(producto.imagenesPorColor || {}) };
 
     establecerColores(producto.colores && producto.colores.length ? producto.colores : COLORES_POR_DEFECTO);
 

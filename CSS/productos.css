@@ -87,6 +87,99 @@ body {
     transition: transform 0.18s ease, filter 0.18s ease;
 }
 
+/* Contenedor de la miniatura: permite superponer los puntos de color */
+.product-card-media {
+    position: relative;
+    flex: 0 0 230px;
+    height: 230px;
+    overflow: hidden;
+}
+
+.product-card-media .product-card-image {
+    height: 100%;
+    flex: 0 0 auto;
+}
+
+/* Puntos de color: cambian la imagen de la card en tiempo real */
+.product-card-swatches {
+    position: absolute;
+    left: 0.7rem;
+    bottom: 0.7rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+    max-width: calc(100% - 1.4rem);
+    padding: 0.3rem 0.4rem;
+    background-color: rgba(255, 247, 232, 0.9);
+    border: 1px solid rgba(90, 62, 43, 0.28);
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(61, 41, 28, 0.12);
+}
+
+.gc-card-swatch {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 2px solid #5a3e2b;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(61, 41, 28, 0.2);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.gc-card-swatch:hover,
+.gc-card-swatch:focus-visible {
+    transform: scale(1.18);
+    outline: none;
+}
+
+.gc-card-swatch:focus-visible {
+    outline: 2px solid var(--MoradoCreativo, #8B5CF6);
+    outline-offset: 2px;
+}
+
+.gc-card-swatch.is-active {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--MoradoCreativo, #8B5CF6);
+}
+
+.gc-card-swatch--texto {
+    width: auto;
+    height: auto;
+    min-height: 18px;
+    padding: 0 0.35rem;
+    border-radius: 6px;
+    background-color: #fff;
+    color: #3d291c;
+    font-family: var(--font-pixel-sub, 'Pixelify Sans', sans-serif);
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 16px;
+}
+
+/* Animación breve al cambiar de color la imagen (card o modal) */
+.gc-recolor-activo {
+    animation: gcRecolorCambio 0.3s ease;
+}
+
+@keyframes gcRecolorCambio {
+    from {
+        opacity: 0.6;
+        transform: scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-recolor-activo {
+        animation: none;
+    }
+}
+
 .product-card .card-body {
     height: auto;
     min-height: 0;
