@@ -133,17 +133,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     showTab('login');
                 };
 
-                if (typeof Swal !== "undefined") {
-                    Swal.fire({
-                        icon: "success",
-                        title: "¡Registro completado!",
-                        text: "Tu cuenta se creó correctamente. Ya puedes iniciar sesión.",
-                        confirmButtonText: "Continuar"
-                    }).then(continuarAlLogin);
-                } else {
-                    window.alert("¡Registro completado! Tu cuenta se creó correctamente.");
-                    continuarAlLogin();
-                }
+            Swal.fire({
+                icon: "success",
+                title: "¡Inicio de sesión exitoso!",
+                text: `Bienvenido, ${sesionActiva.name}.`,
+                confirmButtonText: "Continuar"
+            }).then(redirigir);
             } catch (error) {
                 mostrarErrorDeApi(error);
             } finally {
