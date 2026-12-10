@@ -43,18 +43,6 @@ function cargarComponente(id, archivo) {
                     ajustarRutasHeader(contenedor);
                     moverModalLoginAlBody(contenedor);
                     marcarActivoHeader(contenedor);
-                    // Inicializar offcanvas global del carrito
-                    if (typeof renderizarOffcanvas === 'function') {
-                        renderizarOffcanvas();
-                    }
-                    inicializarEventosOffcanvas();
-                    actualizarContadorCarrito();
-                    window.dispatchEvent(new CustomEvent('headerLoaded'));
-                }
-                if (id === 'header-placeholder') {
-                    ajustarRutasHeader(contenedor);
-                    moverModalLoginAlBody(contenedor);
-                    marcarActivoHeader(contenedor);
                     renderizarUsuarioHeader(contenedor);
                     // Inicializar offcanvas global del carrito
                     if (typeof renderizarOffcanvas === 'function') {

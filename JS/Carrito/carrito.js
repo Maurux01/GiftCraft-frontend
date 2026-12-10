@@ -2,7 +2,12 @@ import { crearPedido } from '../Conexion/pedidos.js';
 
 document.addEventListener("DOMContentLoaded", () => {
     const sesion = typeof obtenerSesionActiva === "function" ? obtenerSesionActiva() : null;
-    if (sesion && sesion.rol === "admin") {
+
+    const esPaginaCarrito = window.location.pathname
+        .toLowerCase()
+        .endsWith("/carrito.html");
+
+    if (sesion && String(sesion.rol).toLowerCase() === "admin" && esPaginaCarrito) {
         window.location.replace("Admin/Dashboard.html");
         return;
     }
@@ -167,19 +172,6 @@ window.addEventListener("storage", (event) => {
     }
 });
 
-
-window.addEventListener("carritoActualizado", () => {
-    renderizarCarrito();
-
-    if (typeof renderizarOffcanvas === "function") {
-        renderizarOffcanvas();
-    }
-
-    if (typeof actualizarContadorCarrito === "function") {
-        actualizarContadorCarrito();
-    }
-});
-
 // Vaciar todo el carrito
 function vaciarCarrito() {
     const carrito = obtenerCarrito();
@@ -211,7 +203,6 @@ function vaciarCarrito() {
         if (result.isConfirmed) {
             localStorage.removeItem("carritoGiftcraft");
             window.dispatchEvent(new Event("carritoActualizado"));
-            renderizarCarrito();
 
             Swal.fire({
                 icon: 'success',
