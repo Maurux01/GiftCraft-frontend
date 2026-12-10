@@ -249,12 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
             reiniciarFormulario();
             await cargarProductos();
 
-            Swal.fire({
-                icon: "success",
-                title: "¡Excelente!",
-                text: idEditando ? "Producto actualizado con éxito." : "Producto guardado con éxito.",
-                confirmButtonColor: "#198754"
-            });
+            alert(idEditando ? "¡Producto actualizado con éxito!" : "¡Producto guardado con éxito!");
         } catch (error) {
             mostrarErrorProducto(error);
         } finally {
@@ -408,11 +403,7 @@ function leerArchivoComoDataUrl(archivo) {
 function mostrarErrorProducto(error) {
     if (!(error instanceof ErrorApi)) {
         console.error(error);
-        Swal.fire({
-            icon: "error",
-            title: "Error inesperado",
-            text: "Ocurrió un error al guardar el producto."
-        });
+        alert("Ocurrió un error inesperado al guardar el producto.");
         return;
     }
 
@@ -433,21 +424,12 @@ function mostrarErrorProducto(error) {
     });
 
     if (error.status === 401) {
-        Swal.fire({
-            icon: "warning",
-            title: "Sesión vencida",
-            text: "Tu sesión venció o no tienes un token válido. Vuelve a iniciar sesión como administrador."
-        }).then(() => {
-            window.location.replace("../Login/Login.html");
-        });
+        alert("Tu sesión venció o no tienes un token válido. Vuelve a iniciar sesión como administrador.");
+        window.location.replace("../Login/Login.html");
         return;
     }
 
-    Swal.fire({
-        icon: "error",
-        title: "No se pudo guardar",
-        text: error.message || "Ocurrió un problema al guardar el producto."
-    });
+    alert(error.message || "No se pudo guardar el producto.");
 }
 
 // ---------- Tabla ----------
@@ -569,19 +551,7 @@ function prepararEdicion(id) {
 
 // Elimina un producto en la API
 async function eliminarProducto(id) {
-    const resultado = await Swal.fire({
-        icon: "warning",
-        title: "¿Eliminar producto?",
-        text: "Esta acción eliminará el producto.",
-        showCancelButton: true,
-        confirmButtonText: "Sí, eliminar",
-        cancelButtonText: "Cancelar",
-        confirmButtonColor: "#dc3545",
-        cancelButtonColor: "#6c757d",
-        reverseButtons: true
-    });
-
-    if (!resultado.isConfirmed) return;
+    if (!confirm("¿Estás seguro de que deseas eliminar este producto?")) return;
 
     try {
         await eliminarProductoApi(id);
@@ -649,13 +619,8 @@ async function cargarPedidos() {
         if (contador) contador.textContent = "Error";
 
         if (error instanceof ErrorApi && error.status === 401) {
-            Swal.fire({
-                icon: "warning",
-                title: "Acceso no autorizado",
-                text: "Tu sesión venció o no tienes permisos de administrador. Vuelve a iniciar sesión."
-            }).then(() => {
-                window.location.replace("../Login/Login.html");
-            });
+            alert("Tu sesión venció o no tienes permisos de administrador. Vuelve a iniciar sesión.");
+            window.location.replace("../Login/Login.html");
             return;
         }
 
@@ -762,23 +727,14 @@ function restaurarPedido(id) {
     renderizarPedidos();
 }
 
-async function vaciarPapelera() {
+function vaciarPapelera() {
     const eliminados = leerIdsEliminados();
     if (eliminados.length === 0) return;
 
-    const resultado = await Swal.fire({
-        icon: "warning",
-        title: "¿Vaciar papelera?",
-        text: "Los pedidos se ocultarán de este navegador permanentemente. No se borrarán del servidor.",
-        showCancelButton: true,
-        confirmButtonText: "Sí, vaciar",
-        cancelButtonText: "Cancelar",
-        confirmButtonColor: "#dc3545",
-        cancelButtonColor: "#6c757d",
-        reverseButtons: true
-    });
-
-    if (!resultado.isConfirmed) return;
+    const confirmar = window.confirm(
+        "¿Vaciar la papelera local? Los pedidos se ocultarán de este navegador para siempre. No se borran del servidor."
+    );
+    if (!confirmar) return;
 
     guardarListaLocal(CLAVE_PEDIDOS_OCULTOS, leerIdsOcultos().concat(eliminados));
     guardarListaLocal(CLAVE_PEDIDOS_ELIMINADOS, []);
@@ -873,8 +829,8 @@ function crearFilaPedido(pedido, productos, enPapelera = false) {
         <div class="mt-2">
             <span class="etiqueta-movil">Productos</span>
             ${filasDetalle
-            ? `<ul class="list-unstyled mb-0 d-flex flex-column gap-1">${filasDetalle}</ul>`
-            : `<p class="text-muted small mb-0">Este pedido no tiene productos registrados.</p>`}
+                ? `<ul class="list-unstyled mb-0 d-flex flex-column gap-1">${filasDetalle}</ul>`
+                : `<p class="text-muted small mb-0">Este pedido no tiene productos registrados.</p>`}
         </div>
     `;
     return item;
