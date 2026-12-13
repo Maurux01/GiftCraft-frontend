@@ -1,0 +1,35 @@
+// Catálogo HTTP de respaldo.
+// Se usa cuando el servicio HTTPS-craft tarda en despertar (Render) o no responde.
+// La fuente principal siempre es https://https-craft.onrender.com/codes.json.
+export const CATALOGO_HTTP = [
+  { code: 100, name: 'Continue', description: 'Sigue adelante: la antorcha ilumina el camino, envía el resto.', icon: 'torch' },
+  { code: 101, name: 'Switching Protocols', description: 'Cambiando de dimensión… sujétate fuerte.', icon: 'pearl' },
+  { code: 200, name: 'OK', description: 'Cofre abierto y todo en orden. ¡Loot conseguido!', icon: 'chest' },
+  { code: 201, name: 'Created', description: 'Has colocado un bloque nuevo. Recurso creado.', icon: 'crafting' },
+  { code: 202, name: 'Accepted', description: 'Tu petición fue aceptada y se está crafteando.', icon: 'emerald' },
+  { code: 204, name: 'No Content', description: 'Todo bien, pero el cofre está vacío.', icon: 'bucket' },
+  { code: 206, name: 'Partial Content', description: 'Solo recibiste parte del botín.', icon: 'bread' },
+  { code: 301, name: 'Moved Permanently', description: 'El recurso ahora vive en otra dimensión, para siempre.', icon: 'portal' },
+  { code: 302, name: 'Found', description: 'Te teletransportaron temporalmente a otro sitio.', icon: 'compass' },
+  { code: 304, name: 'Not Modified', description: 'Nada cambió: el reloj marca la misma hora. Usa tu caché.', icon: 'clock' },
+  { code: 307, name: 'Temporary Redirect', description: 'Portal temporal: mantén el mismo método.', icon: 'map' },
+  { code: 308, name: 'Permanent Redirect', description: 'Portal permanente: mantén el mismo método.', icon: 'sign' },
+  { code: 400, name: 'Bad Request', description: 'Receta inválida: esa petición no se puede craftear.', icon: 'barrier' },
+  { code: 401, name: 'Unauthorized', description: 'Necesitas la llave correcta para abrir esto.', icon: 'key' },
+  { code: 403, name: 'Forbidden', description: 'Es bedrock: sabes dónde está, pero no puedes romperlo.', icon: 'bedrock' },
+  { code: 404, name: 'Not Found', description: 'Textura no encontrada: el clásico morado y negro.', icon: 'missing' },
+  { code: 405, name: 'Method Not Allowed', description: 'Eso no se puede hacer con ese método (ni con esa herramienta).', icon: 'lever' },
+  { code: 408, name: 'Request Timeout', description: 'Te quedaste AFK y el servidor te echó.', icon: 'bed' },
+  { code: 409, name: 'Conflict', description: 'Dos jugadores intentaron poner un bloque en el mismo sitio.', icon: 'tnt' },
+  { code: 410, name: 'Gone', description: 'Desapareció en el Vacío del End. No vuelve.', icon: 'eyes' },
+  { code: 413, name: 'Payload Too Large', description: 'Demasiado peso: esa carga es un yunque.', icon: 'anvil' },
+  { code: 418, name: 'I’m a teapot', description: 'Soy un caldero, no puedo preparar café.', icon: 'cauldron' },
+  { code: 429, name: 'Too Many Requests', description: 'Demasiados mobs a la vez: ¡para el spam!', icon: 'skeleton' },
+  { code: 451, name: 'Unavailable For Legal Reasons', description: 'Zona protegida por razones legales.', icon: 'door' },
+  { code: 500, name: 'Internal Server Error', description: '¡Un creeper explotó dentro del servidor!', icon: 'creeper' },
+  { code: 501, name: 'Not Implemented', description: 'Esa función aún no existe en esta versión del juego.', icon: 'command' },
+  { code: 502, name: 'Bad Gateway', description: 'El minecart descarriló a mitad del túnel.', icon: 'minecart' },
+  { code: 503, name: 'Service Unavailable', description: 'El aldeano no tiene stock ahora. Vuelve luego.', icon: 'villager' },
+  { code: 504, name: 'Gateway Timeout', description: 'Te quedaste atrapado en una telaraña esperando respuesta.', icon: 'cobweb' },
+  { code: 507, name: 'Insufficient Storage', description: 'Se acabó el espacio en los cofres.', icon: 'enderchest' }
+];

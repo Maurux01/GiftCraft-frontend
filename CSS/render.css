@@ -1,0 +1,307 @@
+/* Página de errores HTTP (HTTPS-craft) - estilo GiftCraft */
+
+:root {
+    --MoradoCreativo: #8B5CF6;
+    --MarronTierra: #8B6955;
+    --RosaAventura: #D98FA3;
+    --CremaCrafteo: #FFF7E8;
+    --MarronOscuro: #5A3E2B;
+    --font-pixel-style: "Press Start 2P", system-ui;
+    --font-pixel-title: "Silkscreen", monospace;
+    --font-pixel-sub: "Pixelify Sans", monospace;
+    --font-body: "Inter", sans-serif;
+}
+
+body.http-page {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: #2f2419;
+    font-family: var(--font-body);
+    background-color: var(--CremaCrafteo);
+    background-image:
+        linear-gradient(rgba(139, 105, 85, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(139, 105, 85, 0.06) 1px, transparent 1px);
+    background-size: 26px 26px;
+}
+
+.http-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem;
+}
+
+/* ---------- Tarjeta de error ---------- */
+.http-error-shell {
+    width: 100%;
+    max-width: 1000px;
+}
+
+.http-error-card {
+    --familia: #b4503f;
+    --familia-suave: #fbe9e5;
+
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 2.5rem;
+    align-items: center;
+    padding: 2.25rem;
+    background: linear-gradient(180deg, #fffdf8 0%, #fffaf0 100%);
+    border: 3px solid var(--MarronTierra);
+    border-top: 9px solid var(--familia);
+    border-radius: 24px;
+    box-shadow: 10px 10px 0 rgba(139, 105, 85, 0.85), 0 0 0 6px rgba(255, 247, 232, 0.65);
+}
+
+.http-error-card[data-familia="1xx"] { --familia: #4f7cac; --familia-suave: #e8f0f8; }
+.http-error-card[data-familia="2xx"] { --familia: #3f8f5a; --familia-suave: #e8f6ec; }
+.http-error-card[data-familia="3xx"] { --familia: #b8811c; --familia-suave: #fdf3da; }
+.http-error-card[data-familia="4xx"] { --familia: #b4503f; --familia-suave: #fbe9e5; }
+.http-error-card[data-familia="5xx"] { --familia: #8B5CF6; --familia-suave: #f0eafd; }
+
+.http-error-media {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 320px;
+    padding: 1.25rem;
+    background-color: var(--familia-suave);
+    background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.5) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.5) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.5) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.5) 75%);
+    background-size: 22px 22px;
+    background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+    border: 3px solid var(--MarronTierra);
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.http-error-imagen {
+    width: 100%;
+    max-width: 260px;
+    height: auto;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(5px 7px 0 rgba(59, 42, 26, 0.25));
+    animation: http-flotar 3.2s ease-in-out infinite;
+}
+
+@keyframes http-flotar {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+.http-error-sin-imagen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 1.5rem;
+    font-family: var(--font-pixel-sub);
+    font-weight: 700;
+    color: #8a7561;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 12px;
+}
+
+.http-error-sin-imagen:hover,
+.http-error-sin-imagen:focus-visible {
+    color: var(--MarronOscuro);
+    outline: 3px dashed var(--MarronTierra);
+    outline-offset: 2px;
+}
+
+.http-error-sin-imagen i {
+    font-size: 2.6rem;
+}
+
+.http-error-sin-imagen small {
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: #9c8874;
+}
+
+/* ---------- Información ---------- */
+.http-error-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.http-error-etiqueta {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    font-family: var(--font-pixel-sub);
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--familia);
+    border: 2px solid #3b2a1a;
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 #3b2a1a;
+}
+
+.http-error-codigo {
+    font-family: var(--font-pixel-style);
+    font-size: clamp(3.2rem, 7vw, 5.2rem);
+    line-height: 1;
+    color: var(--familia);
+    text-shadow: 4px 4px 0 rgba(59, 42, 26, 0.18);
+    letter-spacing: 0.02em;
+}
+
+.http-error-titulo {
+    margin: 0.85rem 0 0.75rem;
+    font-family: var(--font-pixel-title);
+    font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+    line-height: 1.15;
+    color: var(--MarronOscuro);
+    overflow-wrap: anywhere;
+}
+
+.http-error-mensaje {
+    max-width: 34rem;
+    margin: 0 0 1.5rem;
+    font-family: var(--font-pixel-sub);
+    font-size: clamp(1.05rem, 2vw, 1.35rem);
+    line-height: 1.55;
+    color: #6b5544;
+}
+
+.http-error-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.35rem;
+}
+
+.http-error-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.2rem;
+    font-family: var(--font-pixel-sub);
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    color: #fff;
+    background: var(--familia);
+    border: 3px solid #3b2a1a;
+    border-radius: 10px;
+    box-shadow: 4px 4px 0 #3b2a1a;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.http-error-btn:hover {
+    color: #fff;
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 #3b2a1a;
+}
+
+.http-error-btn--soft {
+    color: var(--MarronOscuro);
+    background: #fffdf8;
+}
+
+.http-error-btn--soft:hover {
+    color: var(--MarronOscuro);
+    background: #fff;
+}
+
+/* ---------- Fuente del dato ---------- */
+.http-error-fuente {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    border: 2px solid;
+    border-radius: 10px;
+}
+
+.http-error-fuente a {
+    font-weight: 700;
+    color: inherit;
+}
+
+.http-error-fuente.is-verificando,
+.http-error-fuente.is-local {
+    color: #7a5200;
+    background: #fff5d9;
+    border-color: #e0b34c;
+}
+
+.http-error-fuente.is-remoto {
+    color: #1f6b3a;
+    background: #e9f8ee;
+    border-color: #7cc796;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+    .http-error-card {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        box-shadow: 7px 7px 0 rgba(139, 105, 85, 0.85);
+    }
+
+    .http-error-media {
+        min-height: 210px;
+    }
+
+    .http-error-imagen {
+        max-width: 190px;
+    }
+
+    .http-error-info {
+        align-items: center;
+        text-align: center;
+    }
+
+    .http-error-mensaje {
+        margin-inline: auto;
+    }
+
+    .http-error-acciones {
+        justify-content: center;
+    }
+
+    .http-error-fuente {
+        justify-content: center;
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .http-main {
+        padding: 1.75rem 0.75rem;
+    }
+
+    .http-error-card {
+        padding: 1.15rem;
+    }
+
+    .http-error-btn {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .http-error-imagen {
+        animation: none;
+    }
+}

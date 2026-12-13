@@ -7,6 +7,7 @@ import {
 import { listarPedidos } from '../Conexion/pedidos.js';
 import { ErrorApi } from '../Conexion/api.js';
 import { leerToken } from '../Conexion/sesion.js';
+import { irAErrorHttp } from '../Conexion/errorHttp.js';
 
 const CLAVE_PRODUCTOS = "productosGiftcraft";
 const CLAVE_PEDIDOS_ELIMINADOS = "pedidosEliminadosGiftcraft";
@@ -85,12 +86,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const sesion = obtenerSesionActiva();
     const token = leerToken();
 
-    if (!MODO_PRUEBA && (
-        !sesion ||
-        String(sesion.rol).toLowerCase() !== "admin" ||
-        !token
-    )) {
-        window.location.replace("../Login/Login.html");
+    if (!MODO_PRUEBA && (!sesion || !token)) {
+        // Sin sesión no se entra al panel: se muestra el error 401 de HTTPS-craft.
+        irAErrorHttp(401);
+        return;
+    }
+
+    if (!MODO_PRUEBA && sesion && String(sesion.rol).toLowerCase() !== "admin") {
+        // Hay sesión, pero no es administrador.
+        irAErrorHttp(403);
         return;
     }
 
@@ -603,14 +607,12 @@ function mostrarErrorProducto(error) {
     });
 
     if (error.status === 401) {
-        Swal.fire({
-            icon: "warning",
-            title: "Sesión vencida",
-            text: "Tu sesión venció o no tienes un token válido. Vuelve a iniciar sesión como administrador.",
-            confirmButtonText: "Aceptar"
-        }).then(() => {
-            window.location.replace("../Login/Login.html");
-        });
+        irAErrorHttp(401);
+        return;
+    }
+
+    if (error.status === 403) {
+        irAErrorHttp(403);
         return;
     }
 
@@ -846,14 +848,12 @@ async function cargarPedidos() {
         if (contador) contador.textContent = "Error";
 
         if (error instanceof ErrorApi && error.status === 401) {
-            Swal.fire({
-                icon: "warning",
-                title: "Sesión vencida",
-                text: "Tu sesión venció o no tienes permisos de administrador. Vuelve a iniciar sesión.",
-                confirmButtonText: "Aceptar"
-            }).then(() => {
-                window.location.replace("../Login/Login.html");
-            });
+            irAErrorHttp(401);
+            return;
+        }
+
+        if (error instanceof ErrorApi && error.status === 403) {
+            irAErrorHttp(403);
             return;
         }
 
