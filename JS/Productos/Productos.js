@@ -60,14 +60,31 @@ function normalizarHex(color) {
     return /^#[0-9a-f]{6}$/.test(valor) ? valor : "";
 }
 
+
 /** Foto real guardada para un color (#rrggbb). Devuelve "" si no existe. */
 function imagenExactaPorColor(producto, color) {
     const hex = normalizarHex(color);
-    const mapa = producto && producto.imagenesPorColor;
-    if (!hex || !mapa || typeof mapa !== "object") return "";
+
+    if (!hex || !producto) return "";
+
+    // Identifica el primer color del producto
+    const primerColor = normalizarHex(producto.colores?.[0]);
+
+    // La imagen principal corresponde al primer color
+    if (hex === primerColor && typeof producto.imagen === "string") {
+        return producto.imagen;
+    }
+
+    // Los demás colores utilizan su imagen independiente
+    const mapa = producto.imagenesPorColor;
+
+    if (!mapa || typeof mapa !== "object") return "";
+
     const imagen = mapa[hex];
+
     return typeof imagen === "string" ? imagen : "";
 }
+
 
 /** Deja solo fotos por color válidas: { "#rrggbb": "data:image/..." }. */
 function normalizarImagenesPorColor(mapa) {
@@ -446,11 +463,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         const coloresTarjeta = (!esAdmin && coloresProducto.length > 0)
             ? `<div class="product-card-swatches" role="group" aria-label="Colores disponibles">
                 ${coloresProducto.map((color) => {
-                    const hex = normalizarHex(color);
-                    const nombreColor = nombreColorHex(color);
-                    const estilo = hex ? ` style="background-color:${hex}"` : "";
-                    const esActivo = Boolean(imagenExactaInicial && hex && hex === colorInicial);
-                    return `<button
+                const hex = normalizarHex(color);
+                const nombreColor = nombreColorHex(color);
+                const estilo = hex ? ` style="background-color:${hex}"` : "";
+                const esActivo = Boolean(imagenExactaInicial && hex && hex === colorInicial);
+                return `<button
                         type="button"
                         class="gc-card-swatch${hex ? "" : " gc-card-swatch--texto"}${esActivo ? " is-active" : ""}"
                         data-producto-id="${producto.id}"
@@ -459,7 +476,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         aria-label="Ver en color ${nombreColor}"
                         aria-pressed="${esActivo ? "true" : "false"}"${estilo}
                     >${hex ? "" : nombreColor}</button>`;
-                }).join("")}
+            }).join("")}
             </div>`
             : "";
 
@@ -487,30 +504,36 @@ document.addEventListener("DOMContentLoaded", async () => {
         `;
 
         contenedor.appendChild(columna);
+        // Aplicar el primer color al cargar la tarjeta
+        const primerSwatch = columna.querySelector(".gc-card-swatch");
+
+        if (primerSwatch) {
+            previsualizarColorTarjeta(primerSwatch, productos);
+        }
     });
 
     botonesFiltro.forEach((boton) => {
         boton.addEventListener("click", () => {
-        const categoriaBoton = boton.dataset.categoriaFiltro;
-        const categoriaSeleccionada = categoriaBoton === "todos"
-            ? "todos"
-            : boton.classList.contains("is-selected") ? "todos" : categoriaBoton;
-        let productosVisibles = 0;
+            const categoriaBoton = boton.dataset.categoriaFiltro;
+            const categoriaSeleccionada = categoriaBoton === "todos"
+                ? "todos"
+                : boton.classList.contains("is-selected") ? "todos" : categoriaBoton;
+            let productosVisibles = 0;
 
-        botonesFiltro.forEach((opcion) => {
-            const seleccionado = opcion.dataset.categoriaFiltro === categoriaSeleccionada;
-            opcion.classList.toggle("is-selected", seleccionado);
-            opcion.setAttribute("aria-pressed", String(seleccionado));
-        });
+            botonesFiltro.forEach((opcion) => {
+                const seleccionado = opcion.dataset.categoriaFiltro === categoriaSeleccionada;
+                opcion.classList.toggle("is-selected", seleccionado);
+                opcion.setAttribute("aria-pressed", String(seleccionado));
+            });
 
-        contenedor.querySelectorAll(".col").forEach((columna) => {
-            const mostrar = categoriaSeleccionada === "todos" ||
-                columna.dataset.categoria === categoriaSeleccionada;
-            columna.classList.toggle("d-none", !mostrar);
-            if (mostrar) productosVisibles++;
-        });
+            contenedor.querySelectorAll(".col").forEach((columna) => {
+                const mostrar = categoriaSeleccionada === "todos" ||
+                    columna.dataset.categoria === categoriaSeleccionada;
+                columna.classList.toggle("d-none", !mostrar);
+                if (mostrar) productosVisibles++;
+            });
 
-        mensajeFiltroVacio?.classList.toggle("d-none", productosVisibles > 0);
+            mensajeFiltroVacio?.classList.toggle("d-none", productosVisibles > 0);
         });
     });
 
@@ -556,6 +579,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 || productoSeleccionado.imagen
                 || "";
             imagen.alt = productoSeleccionado.nombre;
+            // Aplicar el primer color desde que se abre el modal
+            if (colorInicialModal) {
+                previsualizarColorModal(colorInicialModal);
+            }
         }
         if (nombre) nombre.textContent = productoSeleccionado.nombre;
         if (descripcion) descripcion.textContent = productoSeleccionado.descripcion || "Sin descripción disponible.";
@@ -570,7 +597,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             ));
         }
 
-       
+
 
         // GENERAR OPCIONES DE COLOR
         if (colores) {

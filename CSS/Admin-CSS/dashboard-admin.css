@@ -492,121 +492,123 @@ body {
   }
 }
 
-/* Colores como círculos con botón − y selector HEX (Coloris) */
+
+/* ===================== COLORES E IMÁGENES ===================== */
+
+.contenido-principal .modal-body .contenedor-colores {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+}
+
 .contenido-principal .modal-body .color-item {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-top: 4px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px;
+    background-color: #fffaf2;
+    border: 2px solid #e6d9c5;
+    border-radius: 12px;
+    position: relative;
 }
 
 .contenido-principal .modal-body .input-color {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid #e6d9c5;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-  color: transparent;
-  caret-color: transparent;
-  user-select: none;
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid #e6d9c5;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    color: transparent;
+    caret-color: transparent;
+    cursor: pointer;
 }
 
 .contenido-principal .modal-body .input-color:hover,
 .contenido-principal .modal-body .input-color:focus {
-  outline: none;
-  border-color: #83a854;
-  transform: scale(1.06);
-}
-
-.contenido-principal .modal-body .btn-quitar-color {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1.5px solid #fff;
-  background-color: #dc3545;
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-.contenido-principal .modal-body .btn-quitar-color:hover {
-  background-color: #b02a37;
-}
-
-.contenido-principal .modal-body #btnAgregarColor {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  margin-top: 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-/* Fotos exactas por color: una fila por color del producto */
-.contenido-principal .modal-body .imagen-color-item {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid #e6d9c5;
-  border-radius: 10px;
-  background-color: #fffaf2;
-}
-
-.contenido-principal .modal-body .imagen-color-muestra {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  border: 2px solid #5a3e2b;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-}
-
-.contenido-principal .modal-body .imagen-color-codigo {
-  min-width: 4.9rem;
-  font-family: "Courier New", monospace;
-  font-size: 0.82rem;
-  color: #6c5a4a;
-  text-transform: lowercase;
+    outline: none;
+    border-color: #83a854;
+    transform: scale(1.05);
 }
 
 .contenido-principal .modal-body .imagen-color-preview {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 auto;
-  object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid #e6d9c5;
-  background-color: #fff;
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 2px solid #e6d9c5;
+    background-color: #fff;
 }
 
-.contenido-principal .modal-body .imagen-color-item .btn {
-  white-space: nowrap;
+.contenido-principal .modal-body .btn-subir-imagen-color {
+    font-family: var(--font-pixel-sub);
+    border: 2px solid #5c7b37;
+    color: #5c7b37;
+    background-color: transparent;
+    border-radius: 10px;
+    padding: 7px 12px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.contenido-principal .modal-body .btn-subir-imagen-color:hover {
+    background-color: #83a854;
+    color: #fff;
+}
+
+.contenido-principal .modal-body .btn-quitar-color {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    border-radius: 50%;
+    border: none;
+    background-color: #dc3545;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+}
+
+.contenido-principal .modal-body .btn-quitar-color:hover {
+    background-color: #b02a37;
+}
+
+.contenido-principal .modal-body #btnAgregarColor {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    align-self: flex-start;
 }
 
 @media (max-width: 575.98px) {
-  .contenido-principal .modal-body .imagen-color-codigo {
-    min-width: 0;
-  }
+    .contenido-principal .modal-body .color-item {
+        gap: 8px;
+    }
+
+    .contenido-principal .modal-body .imagen-color-preview {
+        width: 52px;
+        height: 52px;
+        flex-basis: 52px;
+    }
+
+    .contenido-principal .modal-body .btn-subir-imagen-color {
+        font-size: 0.7rem;
+        padding: 6px 8px;
+    }
 }
+
 
 .clr-picker {
   z-index: 2000; /* por encima del modal de Bootstrap */

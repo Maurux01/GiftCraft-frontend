@@ -45,7 +45,7 @@
         </div>
 
 
-        
+
         <br>
 
         <!-- Botones de acciones del panel -->
@@ -57,14 +57,14 @@
             </button>
 
             <!-- Botón para mostrar la lista de productos -->
-            <button type="button" class="btn btn-productos-minecraft" id="btnVerProductos"
-                aria-expanded="false" aria-controls="seccionProductos">
+            <button type="button" class="btn btn-productos-minecraft" id="btnVerProductos" aria-expanded="false"
+                aria-controls="seccionProductos">
                 <i class="bi bi-box-seam me-1"></i> Ver productos
             </button>
 
             <!-- Botón para mostrar la lista de pedidos -->
-            <button type="button" class="btn btn-morado-minecraft" id="btnVerPedidos"
-                aria-expanded="false" aria-controls="seccionPedidos">
+            <button type="button" class="btn btn-morado-minecraft" id="btnVerPedidos" aria-expanded="false"
+                aria-controls="seccionPedidos">
                 <i class="bi bi-receipt me-1"></i> Ver pedidos
             </button>
         </div>
@@ -81,7 +81,8 @@
                         aria-pressed="false" aria-controls="listaPedidosContainer">
                         <i class="bi bi-trash3 me-1"></i> Papelera <span id="contadorPapelera">(0)</span>
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill d-none" id="btnVaciarPapelera">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill d-none"
+                        id="btnVaciarPapelera">
                         <i class="bi bi-trash me-1"></i> Vaciar papelera
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-dark rounded-pill d-none" id="btnCerrarPapelera"
@@ -138,9 +139,10 @@
                                 <!-- Nombre del Producto -->
                                 <div class="col-md-6">
                                     <label for="nombreProducto" class="form-label">Nombre del producto *</label>
-                                    <input type="text" class="form-control" id="nombreProducto"
-                                        placeholder="Ej: Flor" maxlength="50" required>
-                                    <div class="invalid-feedback">Escribe el nombre del producto (máximo 50 caracteres).</div>
+                                    <input type="text" class="form-control" id="nombreProducto" placeholder="Ej: Flor"
+                                        maxlength="50" required>
+                                    <div class="invalid-feedback">Escribe el nombre del producto (máximo 50 caracteres).
+                                    </div>
                                 </div>
 
                                 <!-- Categoría -->
@@ -157,28 +159,50 @@
                                     <label for="descripcionProducto" class="form-label">Descripción *</label>
                                     <textarea class="form-control" id="descripcionProducto" rows="3"
                                         placeholder="Describe tu producto..." maxlength="100" required></textarea>
-                                    <div class="invalid-feedback">Escribe una descripción de máximo 100 caracteres.</div>
+                                    <div class="invalid-feedback">Escribe una descripción de máximo 100 caracteres.
+                                    </div>
                                 </div>
 
                                 <!-- Precio (COP) -->
                                 <div class="col-md-6">
                                     <label for="precioProducto" class="form-label">Precio (COP) *</label>
-                                    <input type="number" class="form-control" id="precioProducto" placeholder="Ej: 12000"
-                                        min="1" max="99999999" step="1" inputmode="numeric" required>
-                                    <div class="invalid-feedback">Ingresa solo números enteros entre 1 y 99.999.999, sin puntos.</div>
+                                    <input type="number" class="form-control" id="precioProducto"
+                                        placeholder="Ej: 12000" min="1" max="99999999" step="1" inputmode="numeric"
+                                        required>
+                                    <div class="invalid-feedback">Ingresa solo números enteros entre 1 y 99.999.999, sin
+                                        puntos.</div>
                                 </div>
 
 
                                 <!-- Colores disponibles (selector HEX con Coloris) -->
-                                <div class="col-md-6">
-                                    <label class="form-label">Colores disponibles *</label>
-                                    <div class="d-flex flex-wrap gap-2 align-items-center" id="contenedorColores">
-                                        <!-- Los colores se generan desde Dashboard.js -->
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnAgregarColor"
-                                            title="Agregar color">+</button>
+
+                                <!-- Colores disponibles con imagen asociada -->
+                                <div class="col-12">
+                                    <label class="form-label">Colores e imágenes*</label>
+
+                                    <p class="text-muted small mb-2">
+                                        Agrega los colores disponibles y asigna una fotografía a cada uno.
+                                        La primera fotografía será la imagen principal y predeterminada del producto.
+                                    </p>
+
+                                    <div id="contenedorColores" class="contenedor-colores">
+                                        <!-- Los colores y sus imágenes se generan desde Dashboard.js -->
+
+                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                            id="btnAgregarColor" title="Agregar color">
+                                            +
+                                        </button>
                                     </div>
-                                    <div class="text-danger small mt-1 d-none" id="errorColores">Agrega al menos un color válido.</div>
+
+                                    <div class="text-danger small mt-1 d-none" id="errorColores">
+                                        Agrega al menos un color válido.
+                                    </div>
+
+                                    <div class="text-danger small mt-1 d-none" id="errorImagenColor">
+                                        Debes subir una imagen JPG o PNG para cada color.
+                                    </div>
                                 </div>
+
 
                                 <!-- Tamaños disponibles -->
                                 <div class="col-md-6">
@@ -194,42 +218,8 @@
                                         <input type="checkbox" class="btn-check" id="sizeL" autocomplete="off">
                                         <label class="btn btn-outline-secondary btn-sm" for="sizeL">L</label>
                                     </div>
-                                    <div class="text-danger small mt-1 d-none" id="errorTamanios">Selecciona al menos un tamaño.</div>
-                                </div>
-
-                                <!-- Agregar imágenes -->
-                                <div class="col-12">
-                                    <label for="imagenesProducto" class="form-label">Imagen principal *</label>
-                                    <div class="border rounded p-4 text-center bg-light" id="zonaImagen">
-                                        <input type="file" class="form-control d-none" id="imagenesProducto"
-                                            accept="image/png, image/jpeg">
-                                        <label for="imagenesProducto" style="cursor: pointer;"
-                                            class="text-muted d-block">
-                                            <p class="mb-1">🔄 Arrastra tus imágenes aquí o selecciona archivos</p>
-                                            <small>JPG, PNG • Máx. 5 MB</small>
-                                        </label>
-                                        <img id="previewImagen" alt="Vista previa" class="rounded-3 shadow-sm mt-2 d-none"
-                                            style="width: 80px; height: 80px; object-fit: cover;">
-                                    </div>
-                                    <div class="text-danger small mt-1 d-none" id="errorImagen">La imagen es obligatoria (JPG o PNG, máx. 5 MB).</div>
-                                </div>
-
-                                <!-- Imágenes exactas por color (opcional) -->
-                                <div class="col-12">
-                                    <label class="form-label">
-                                        Imágenes exactas por color
-                                        <span class="text-muted fw-normal">(opcional)</span>
-                                    </label>
-                                    <p class="text-muted small mb-2">
-                                        Sube una foto real para cada color. Si un color no tiene foto, la tienda
-                                        coloreará la imagen principal automáticamente.
-                                    </p>
-                                    <div id="contenedorImagenesColor" class="d-flex flex-column gap-2">
-                                        <p class="text-muted small m-0">Agrega colores para asignar imágenes.</p>
-                                    </div>
-                                    <div class="text-danger small mt-1 d-none" id="errorImagenColor">
-                                        La imagen por color debe ser JPG o PNG de máximo 5 MB.
-                                    </div>
+                                    <div class="text-danger small mt-1 d-none" id="errorTamanios">Selecciona al menos un
+                                        tamaño.</div>
                                 </div>
 
                             </div>
