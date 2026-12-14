@@ -64,21 +64,9 @@ function normalizarHex(color) {
 /** Foto real guardada para un color (#rrggbb). Devuelve "" si no existe. */
 function imagenExactaPorColor(producto, color) {
     const hex = normalizarHex(color);
+    const mapa = producto && producto.imagenesPorColor;
 
-    if (!hex || !producto) return "";
-
-    // Identifica el primer color del producto
-    const primerColor = normalizarHex(producto.colores?.[0]);
-
-    // La imagen principal corresponde al primer color
-    if (hex === primerColor && typeof producto.imagen === "string") {
-        return producto.imagen;
-    }
-
-    // Los demás colores utilizan su imagen independiente
-    const mapa = producto.imagenesPorColor;
-
-    if (!mapa || typeof mapa !== "object") return "";
+    if (!hex || !mapa || typeof mapa !== "object") return "";
 
     const imagen = mapa[hex];
 
@@ -365,30 +353,61 @@ function obtenerCarritoLocal() {
 }
 
 
-// Carga los productos desde la API y deja una copia en caché para el resto del frontend.
+// Caché temporal en memoria. Los productos se obtienen desde la API.
+let productosCacheMemoria = [];
+
 async function obtenerProductos() {
     try {
         const respuesta = await listarProductos();
+
         if (Array.isArray(respuesta)) {
-            const productos = respuesta.map(normalizarProductoApi);
-            localStorage.setItem("productosGiftcraft", JSON.stringify(productos));
-            return productos;
+            productosCacheMemoria = respuesta.map(normalizarProductoApi);
+            return productosCacheMemoria;
         }
+
+        return [];
     } catch (error) {
-        console.warn("No se pudo cargar la lista desde la API. Se usa la caché local:", error);
+        console.error("No se pudieron cargar los productos desde la API:", error);
+        return productosCacheMemoria;
+    }
+}
+
+function extraerImagenesProducto(producto) {
+    const imagenOriginal = producto?.imagen || "";
+
+    try {
+        const contenido = JSON.parse(imagenOriginal);
+
+        if (contenido?.formato === "giftcraft-imagenes-v1") {
+            return {
+                imagenPrincipal: contenido.imagenPrincipal || "",
+                imagenesPorColor: contenido.imagenesPorColor || {}
+            };
+        }
+    } catch {
+        // Los productos antiguos tienen una imagen normal, no un JSON.
     }
 
-    return JSON.parse(localStorage.getItem("productosGiftcraft")) || [];
+    return {
+        imagenPrincipal: imagenOriginal,
+        imagenesPorColor: producto?.imagenesPorColor || {}
+    };
 }
 
 function normalizarProductoApi(producto) {
+    const fotos = extraerImagenesProducto(producto);
+
     return {
         ...producto,
         id: Number(producto.id),
-        colores: Array.isArray(producto.colores) ? producto.colores.filter(Boolean) : [],
-        tamanios: Array.isArray(producto.tamanios) ? producto.tamanios.filter(Boolean) : [],
-        imagen: producto.imagen || "",
-        imagenesPorColor: normalizarImagenesPorColor(producto.imagenesPorColor)
+        colores: Array.isArray(producto.colores)
+            ? producto.colores.filter(Boolean)
+            : [],
+        tamanios: Array.isArray(producto.tamanios)
+            ? producto.tamanios.filter(Boolean)
+            : [],
+        imagen: fotos.imagenPrincipal,
+        imagenesPorColor: normalizarImagenesPorColor(fotos.imagenesPorColor)
     };
 }
 

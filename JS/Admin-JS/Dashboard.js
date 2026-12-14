@@ -9,7 +9,6 @@ import { ErrorApi } from '../Conexion/api.js';
 import { leerToken } from '../Conexion/sesion.js';
 import { irAErrorHttp } from '../Conexion/errorHttp.js';
 
-const CLAVE_PRODUCTOS = "productosGiftcraft";
 const CLAVE_PEDIDOS_ELIMINADOS = "pedidosEliminadosGiftcraft";
 const CLAVE_PEDIDOS_OCULTOS = "pedidosOcultosGiftcraft";
 const CLAVE_PEDIDOS_FECHAS = "pedidosFechasGiftcraft";
@@ -25,6 +24,8 @@ let contadorInputsImagenColor = 0;
 // Estado de la lista de pedidos (se llena desde GET /api/pedidos)
 let pedidosCache = [];
 let mostrandoPapelera = false;
+
+let productosCacheMemoria = [];
 
 // localStorage para gestionar pedidos solo en el navegador (no toca backend/BD)
 function leerListaLocal(clave) {
@@ -162,7 +163,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    normalizarPreciosGuardados();
     reiniciarFormulario();
     cargarProductos();
 
@@ -246,23 +246,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!valido) return;
 
-        // La imagen del primer color será la imagen principal
-        const imagenBase64 = imagenesPorColorForm[primerColor];
-
-        // Las imágenes adicionales se guardan por separado
+        // Todas las imágenes se guardan asociadas a su color.
         const imagenesPorColor = {};
 
-        colores.slice(1).forEach(color => {
+        colores.forEach(color => {
             const fotoColor = imagenesPorColorForm[color];
 
-            if (REGEX_HEX.test(color) && typeof fotoColor === "string" && fotoColor) {
+            if (
+                REGEX_HEX.test(color) &&
+                typeof fotoColor === "string" &&
+                fotoColor.startsWith("data:image/")
+            ) {
                 imagenesPorColor[color] = fotoColor;
             }
         });
 
+        // Se conserva la imagen del primer color como imagen principal.
+        // Todas las imágenes viajan dentro del campo "imagen".
+        const imagenBase64 = imagenesPorColor[primerColor];
+
+        const imagenEmpaquetada = JSON.stringify({
+            formato: "giftcraft-imagenes-v1",
+            imagenPrincipal: imagenBase64,
+            imagenesPorColor
+        });
+
         // ---------- Guardar en la API ----------
         const botonGuardar = document.querySelector('button[form="formProducto"]');
-        const textoOriginal = botonGuardar ? botonGuardar.textContent : '';
+        const textoOriginal = botonGuardar ? botonGuardar.textContent : "";
+
         if (botonGuardar) {
             botonGuardar.disabled = true;
             botonGuardar.textContent = idEditando ? "Actualizando..." : "Guardando...";
@@ -276,8 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 precio,
                 colores,
                 tamanios,
-                imagen: imagenBase64,
-                imagenesPorColor
+                imagen: imagenEmpaquetada
             };
 
             let guardado;
@@ -504,10 +515,27 @@ function convertirPrecio(valor) {
     return soloDigitos ? Number(soloDigitos) : 0;
 }
 
-function normalizarPreciosGuardados() {
-    const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
-    const normalizados = productos.map(p => ({ ...p, precio: convertirPrecio(p.precio) }));
-    localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(normalizados));
+
+function extraerImagenesProducto(producto) {
+    const imagenOriginal = producto?.imagen || "";
+
+    try {
+        const contenido = JSON.parse(imagenOriginal);
+
+        if (contenido?.formato === "giftcraft-imagenes-v1") {
+            return {
+                imagenPrincipal: contenido.imagenPrincipal || "",
+                imagenesPorColor: contenido.imagenesPorColor || {}
+            };
+        }
+    } catch {
+        // Los productos antiguos tienen una imagen normal, no un JSON.
+    }
+
+    return {
+        imagenPrincipal: imagenOriginal,
+        imagenesPorColor: producto?.imagenesPorColor || {}
+    };
 }
 
 function capitalizar(texto) {
@@ -523,27 +551,30 @@ function escaparHTML(texto) {
 
 // ---------- Caché local (se sincroniza con la API) ----------
 function leerProductosCache() {
-    try {
-        const productos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS));
-        return Array.isArray(productos) ? productos : [];
-    } catch {
-        return [];
-    }
+    return productosCacheMemoria;
 }
 
 function guardarProductosCache(productos) {
-    localStorage.setItem(CLAVE_PRODUCTOS, JSON.stringify(productos));
+    productosCacheMemoria = Array.isArray(productos)
+        ? productos
+        : [];
 }
 
 function normalizarProductoApi(producto) {
+    const fotos = extraerImagenesProducto(producto);
+
     return {
         ...producto,
         id: Number(producto.id),
         precio: convertirPrecio(producto.precio),
-        colores: Array.isArray(producto.colores) ? producto.colores.filter(Boolean) : [],
-        tamanios: Array.isArray(producto.tamanios) ? producto.tamanios.filter(Boolean) : [],
-        imagen: producto.imagen || "",
-        imagenesPorColor: normalizarImagenesPorColor(producto.imagenesPorColor)
+        colores: Array.isArray(producto.colores)
+            ? producto.colores.filter(Boolean)
+            : [],
+        tamanios: Array.isArray(producto.tamanios)
+            ? producto.tamanios.filter(Boolean)
+            : [],
+        imagen: fotos.imagenPrincipal,
+        imagenesPorColor: normalizarImagenesPorColor(fotos.imagenesPorColor)
     };
 }
 
@@ -645,8 +676,15 @@ async function cargarProductos() {
 
             guardarProductosCache(productos);
         } catch (error) {
-            console.warn("No se pudo cargar la lista desde la API. Se usa la caché local:", error);
-            productos = leerProductosCache().map(normalizarProductoApi);
+            console.error("No se pudieron cargar los productos desde la API:", error);
+
+            contenedor.innerHTML = `
+                <p class="text-center text-danger py-3 m-0">
+                    No se pudieron cargar los productos. Verifica la conexión e inténtalo nuevamente.
+                </p>
+            `;
+
+            return;
         }
     }
 
