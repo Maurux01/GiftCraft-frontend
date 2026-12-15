@@ -133,7 +133,7 @@ body {
 /* Lista de pedidos traída de GET /api/pedidos */
 .fila-pedido {
   padding: 0.9rem 0;
-  border-bottom: 1px solid #e6d9c5;
+  border-bottom: 1px solid #d9cabb;
 }
 
 .fila-pedido:last-child {
@@ -141,23 +141,23 @@ body {
   padding-bottom: 0.25rem;
 }
 
-/* Contenido de pedidos con el mismo marrón claro de la tarjeta */
+/* Contenido de pedidos: tono claro para que resalte sobre el panel y se lea bien */
 .contenido-principal .detalle-pedido {
-  background-color: #d3c1b1;
-  background-color: color-mix(in srgb, var(--MarronTierra) 38%, var(--CremaCrafteo));
-  border-color: #bfa88f !important;
+  background-color: #f6efe7;
+  background-color: color-mix(in srgb, var(--MarronTierra) 10%, var(--CremaCrafteo));
+  border-color: #dccbbb !important;
 }
 
 .contenido-principal .badge-tamanio-pedido {
-  background-color: #e2d3c5;
-  background-color: color-mix(in srgb, var(--MarronTierra) 22%, var(--CremaCrafteo));
-  border-color: #bfa88f !important;
+  background-color: #f0e8df;
+  background-color: color-mix(in srgb, var(--MarronTierra) 12%, var(--CremaCrafteo));
+  border-color: #dccbbb !important;
 }
 
 .contenido-principal .badge-contador-pedidos {
-  background-color: #c4ae9c;
+  background-color: #eadbcf;
   color: #4a382c;
-  border: 1px solid #b29a86 !important;
+  border: 1px solid #d4c4b4 !important;
 }
 
 .badge-sobre {
@@ -279,10 +279,22 @@ body {
    pierdan con el fondo crema del body */
 .contenido-principal #seccionProductos.card-crema,
 .contenido-principal #seccionPedidos.card-crema {
-  background-color: #d3c1b1; /* respaldo si el navegador no soporta color-mix */
-  background-color: color-mix(in srgb, var(--MarronTierra) 38%, var(--CremaCrafteo));
+  background-color: #efe4d8; /* respaldo si el navegador no soporta color-mix */
+  background-color: color-mix(in srgb, var(--MarronTierra) 18%, var(--CremaCrafteo));
   border: 3px solid var(--MarronTierra) !important;
-  box-shadow: 0 6px 0 #c4ae9c, 0 10px 22px rgba(61, 41, 28, 0.12) !important;
+  box-shadow: 0 6px 0 #eadbcf, 0 10px 22px rgba(61, 41, 28, 0.1) !important;
+}
+
+/* Mejor contraste de texto sobre el fondo claro de los paneles */
+.contenido-principal #seccionProductos .encabezado-tabla,
+.contenido-principal #seccionProductos .text-muted,
+.contenido-principal #seccionPedidos .text-muted {
+  color: #6b5648 !important;
+}
+
+.contenido-principal #seccionProductos .etiqueta-movil,
+.contenido-principal #seccionPedidos .etiqueta-movil {
+  color: #5a3e2b;
 }
 
 /* ===================== MODAL (colores del css) ===================== */
